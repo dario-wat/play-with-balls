@@ -163,4 +163,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   colorGroup: 0
   speed: 1
-  splash: 2
+  splash: 4
+  value: 2

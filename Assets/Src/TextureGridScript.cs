@@ -33,6 +33,8 @@ public class TextureGridScript : MonoBehaviour
 
   void Update()
   {
+    // TODO instead of setting pixels for each ball, maybe it's more
+    // performant to simply convert color grid to texture on each update
     gridTexture.Apply();
   }
 
@@ -132,12 +134,15 @@ public class TextureGridScript : MonoBehaviour
     int centerY = gridCoord.y;
 
     Ball ball = other.gameObject.GetComponent<Ball>();
-    if (ball == null || ball.colorGroup == colorGrid[centerX, centerY])
+    if (ball == null
+    //  || ball.colorGroup == colorGrid[centerX, centerY])
+    )
     {
       return;
     }
 
     float radius = ball.splash;
+    bool shouldReduce = false;
     for (int x = centerX - (int)radius; x <= centerX + (int)radius; x++)
     {
       for (int y = centerY - (int)radius; y <= centerY + (int)radius; y++)
@@ -147,9 +152,13 @@ public class TextureGridScript : MonoBehaviour
           continue;
         }
         UpdateCell(x, y, ball.colorGroup);
+        shouldReduce = true;
       }
     }
-    Destroy(other.gameObject);
+    if (shouldReduce)
+    {
+      ball.ReduceSplash();
+    }
   }
 
   private static bool IsWithinRadius(int centerX, int centerY, int x, int y, float radius)

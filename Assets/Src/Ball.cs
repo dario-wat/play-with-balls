@@ -65,4 +65,13 @@ public class Ball : MonoBehaviour
       rigidBody.velocity = reflection;
     }
   }
+
+  public void ReduceSplash()
+  {
+    splash -= 1f;
+    if (splash <= 0f)
+    {
+      Destroy(gameObject);
+    }
+  }
 }
