@@ -1,16 +1,23 @@
 using UnityEngine;
 
-public class BouncingBall : MonoBehaviour
+public class Ball : MonoBehaviour
 {
 
+  public ColorGroup colorGroup;
   public float speed = 5f;
+
+  private Rigidbody2D rigidBody;
+  private SpriteRenderer spriteRenderer;
 
   void Start()
   {
     // Set initial velocity
-    GetComponent<Rigidbody2D>().velocity = transform.up * speed;
+    rigidBody = GetComponent<Rigidbody2D>();
+    rigidBody.velocity = transform.up * speed;
 
-    // Invoke("DestroyGameObject", 10f);
+    // Set ball color
+    spriteRenderer = GetComponent<SpriteRenderer>();
+    spriteRenderer.color = ColorGroups.GetColor(colorGroup);
   }
 
   void Update() { }
@@ -42,6 +49,6 @@ public class BouncingBall : MonoBehaviour
 
   public Color Color()
   {
-    return GetComponent<SpriteRenderer>().color;
+    return spriteRenderer.color;
   }
 }

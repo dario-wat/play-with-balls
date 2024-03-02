@@ -6,21 +6,71 @@ public class TextureGridScript : MonoBehaviour
   public int columns = 10;
   public int squareSize = 20; // In pixels
 
+  private ColorGroup[,] colorGrid;
+
   private Texture2D gridTexture;
   private SpriteRenderer spriteRenderer;
   private BoxCollider2D boxCollider;
 
   void Start()
   {
-    CreateGrid();
+    CreateColorGrid();
+    CreateTextureGrid();
+
+    Sprite sprite = Sprite.Create(
+      gridTexture,
+      new Rect(0, 0, gridTexture.width, gridTexture.height),
+      new Vector2(0.5f, 0.5f)
+    );
+
+    spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
+    spriteRenderer.sprite = sprite;
+    spriteRenderer.sortingOrder = 1;
+
+    boxCollider = gameObject.AddComponent<BoxCollider2D>();
+    boxCollider.isTrigger = true;
   }
 
-  void CreateGrid()
+  // Creates a 2D array with ColorGroup for each cell in the grid
+  private void CreateColorGrid()
+  {
+    colorGrid = new ColorGroup[rows, columns];
+    FillColorGridArea(0, 0, columns / 2, rows / 2, ColorGroup.Blue);
+    FillColorGridArea(columns / 2, 0, columns / 2, rows / 2, ColorGroup.Green);
+    FillColorGridArea(0, rows / 2, columns / 2, rows / 2, ColorGroup.Red);
+    FillColorGridArea(columns / 2, rows / 2, columns / 2, rows / 2, ColorGroup.Yellow);
+  }
+
+  // Helper function to fill out various quadrants of the color grid
+  private void FillColorGridArea(
+    int startX,
+    int startY,
+    int width,
+    int height,
+    ColorGroup colorGroup
+  )
+  {
+    for (int x = startX; x < startX + width; x++)
+    {
+      for (int y = startY; y < startY + height; y++)
+      {
+        colorGrid[x, y] = colorGroup;
+      }
+    }
+  }
+
+  // Initializes the texture grid by creating a Texture2D and applying
+  // colors to pixels according to the color grid.
+  private void CreateTextureGrid()
   {
     // Initialize the Texture2D with transparency
-    gridTexture = new Texture2D(columns * squareSize, rows * squareSize, TextureFormat.RGBA32, false);
+    gridTexture = new Texture2D(
+      columns * squareSize,
+      rows * squareSize,
+      TextureFormat.RGBA32,
+      false
+    );
 
-    // Loop to fill the initial grid with transparent pixels
     Color[] transparentPixels = new Color[columns * squareSize * rows * squareSize];
     for (int i = 0; i < transparentPixels.Length; i++)
     {
@@ -28,30 +78,25 @@ public class TextureGridScript : MonoBehaviour
     }
     gridTexture.SetPixels(transparentPixels);
 
-    // Loop to fill each quadrant with a specific color
-    FillQuadrant(0, 0, columns / 2, rows / 2, Color.red); // Top-left quadrant
-    FillQuadrant(columns / 2, 0, columns / 2, rows / 2, Color.green); // Top-right quadrant
-    FillQuadrant(0, rows / 2, columns / 2, rows / 2, Color.blue); // Bottom-left quadrant
-    FillQuadrant(columns / 2, rows / 2, columns / 2, rows / 2, Color.yellow); // Bottom-right quadrant
-
-    // Apply changes to the texture
+    // Fill the texture grid from the color grid
+    for (int x = 0; x < columns; x++)
+    {
+      for (int y = 0; y < rows; y++)
+      {
+        FillTextureGridArea(
+          x * squareSize,
+          y * squareSize,
+          squareSize,
+          squareSize,
+          ColorGroups.GetColor(colorGrid[x, y])
+        );
+      }
+    }
     gridTexture.Apply();
-
-    // Convert the Texture2D to a Sprite
-    Sprite sprite = Sprite.Create(gridTexture, new Rect(0, 0, gridTexture.width, gridTexture.height), new Vector2(0.5f, 0.5f));
-
-    // Create a GameObject with a SpriteRenderer and a BoxCollider2D
-    // GameObject gridObject = new GameObject("Grid");
-    spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
-    spriteRenderer.sprite = sprite;
-    spriteRenderer.sortingOrder = 1; // Adjust sorting order
-    boxCollider = gameObject.AddComponent<BoxCollider2D>();
-    boxCollider.isTrigger = true;
   }
 
-
-
-  void FillSquare(int startX, int startY, int width, int height, Color color)
+  // Fills the texture grid area with a specific color
+  private void FillTextureGridArea(int startX, int startY, int width, int height, Color color)
   {
     for (int x = startX; x < startX + width; x++)
     {
@@ -62,63 +107,47 @@ public class TextureGridScript : MonoBehaviour
     }
   }
 
-  void FillSquareByGridCoord(Vector2Int coord)
-  {
-    FillSquare(coord.x * squareSize, coord.y * squareSize, squareSize, squareSize, Color.red);
-  }
-
-  void FillQuadrant(int startX, int startY, int width, int height, Color color)
-  {
-    for (int x = startX; x < startX + width; x++)
-    {
-      for (int y = startY; y < startY + height; y++)
-      {
-        FillSquare(x * squareSize, y * squareSize, squareSize, squareSize, color);
-      }
-    }
-  }
-
   void OnTriggerEnter2D(Collider2D other)
   {
-
-
-    Vector2 circlePosition = other.gameObject.transform.position;
-    Vector2Int gridCoord = GetGridCoordFromGlobalPosition(circlePosition);
-
-
-    // Debug.Log(gridCoord)
-
-    BouncingBall ball = other.gameObject.GetComponent<BouncingBall>();
-    // Debug.Log(ball.Color() + " " + GetColorAtCoord(gridCoord));
-    if (ball.Color() == GetColorAtCoord(gridCoord))
-    {
-      return;
-    }
-
-
-    FillSquareByGridCoord(gridCoord);
-    gridTexture.Apply();
-    Destroy(other.gameObject);
+    HandleCollision(other);
   }
 
   void OnTriggerStay2D(Collider2D other)
   {
+    HandleCollision(other);
+  }
 
-
+  // Handles the collision between a ball and the grid. Updates the colors
+  // accordingly and destroys the ball if necessary.
+  private void HandleCollision(Collider2D other)
+  {
     Vector2 circlePosition = other.gameObject.transform.position;
     Vector2Int gridCoord = GetGridCoordFromGlobalPosition(circlePosition);
+    int x = gridCoord.x;
+    int y = gridCoord.y;
 
-    BouncingBall ball = other.gameObject.GetComponent<BouncingBall>();
-    if (ball.Color() == GetColorAtCoord(gridCoord))
+    Ball ball = other.gameObject.GetComponent<Ball>();
+    if (ball == null || ball.colorGroup == colorGrid[x, y])
     {
       return;
     }
 
-    // Debug.Log(gridCoord)
-    // BouncingBall ball = other.gameObject.GetComponent<BouncingBall>();
-    FillSquareByGridCoord(gridCoord);
-    gridTexture.Apply();
+    UpdateCell(x, y, ball.colorGroup);
     Destroy(other.gameObject);
+  }
+
+  // Fills a specific cell of the texture grid
+  private void UpdateCell(int x, int y, ColorGroup colorGroup)
+  {
+    colorGrid[x, y] = colorGroup;
+    FillTextureGridArea(
+      x * squareSize,
+      y * squareSize,
+      squareSize,
+      squareSize,
+      ColorGroups.GetColor(colorGroup)
+    );
+    gridTexture.Apply();
   }
 
   // Finds the (x,y) coordinate in the grid for a given global position.
@@ -144,14 +173,5 @@ public class TextureGridScript : MonoBehaviour
     int clampedY = Mathf.Clamp(y, 0, rows - 1);
 
     return new Vector2Int(clampedX, clampedY);
-  }
-
-  private Color GetColorAtCoord(Vector2Int coord)
-  {
-    // Debug.Log(coord.x * squareSize + squareSize / 2 + " " + coord.y * squareSize + squareSize / 2);
-    return gridTexture.GetPixel(
-      coord.x * squareSize + squareSize / 2,
-      coord.y * squareSize + squareSize / 2
-    );
   }
 }
