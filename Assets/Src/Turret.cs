@@ -6,11 +6,12 @@ public class Turret : MonoBehaviour
 {
   public ColorGroup colorGroup;
   public float rotationSpeed = 1f;
-  // TODO this needs to be improved
   public float shootingInterval = 0.6f;
   public float rotationAngle = 90f;
+
   public GameObject projectilePrefab;
   public Transform shootPoint;
+  public Transform ballContainer;
 
   private float rotated = 0f;
   private float rotationDirection = 1.0f;
@@ -38,9 +39,12 @@ public class Turret : MonoBehaviour
 
   void Shoot()
   {
-    ShootSingle(Quaternion.Euler(0f, 0f, 5f) * shootPoint.rotation);
-    ShootSingle(shootPoint.rotation);
-    ShootSingle(Quaternion.Euler(0f, 0f, -5f) * shootPoint.rotation);
+    int shots = Random.Range(3, 5);
+    for (int i = 0; i < shots; i++)
+    {
+      int angle = Random.Range(-10, 10);
+      ShootSingle(Quaternion.Euler(0f, 0f, angle) * shootPoint.rotation);
+    }
   }
 
   private void ShootSingle(Quaternion rotation)
@@ -50,5 +54,7 @@ public class Turret : MonoBehaviour
 
     Ball projectileScript = newProjectile.GetComponent<Ball>();
     projectileScript.colorGroup = colorGroup;
+
+    newProjectile.transform.parent = ballContainer;
   }
 }
