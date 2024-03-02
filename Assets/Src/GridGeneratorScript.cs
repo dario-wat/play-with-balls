@@ -15,10 +15,10 @@ public class DynamicGridGenerator : MonoBehaviour
 
   private void GenerateGrid()
   {
-    GenerateSubGrid(0, gridWidth / 2, 0, gridHeight / 2, Colors.BLUE);
-    GenerateSubGrid(0, gridWidth / 2, gridHeight / 2, gridHeight, Colors.GREEN);
-    GenerateSubGrid(gridWidth / 2, gridWidth, 0, gridHeight / 2, Colors.RED);
-    GenerateSubGrid(gridWidth / 2, gridWidth, gridHeight / 2, gridHeight, Colors.YELLOW);
+    GenerateSubGrid(0, gridWidth / 2, 0, gridHeight / 2, ColorGroups.GetColor(ColorGroup.Blue));
+    GenerateSubGrid(0, gridWidth / 2, gridHeight / 2, gridHeight, ColorGroups.GetColor(ColorGroup.Green));
+    GenerateSubGrid(gridWidth / 2, gridWidth, 0, gridHeight / 2, ColorGroups.GetColor(ColorGroup.Red));
+    GenerateSubGrid(gridWidth / 2, gridWidth, gridHeight / 2, gridHeight, ColorGroups.GetColor(ColorGroup.Yellow));
   }
 
   // Generates a square grid for a single color
