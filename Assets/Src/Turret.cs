@@ -9,6 +9,7 @@ public class Turret : MonoBehaviour
   public float shootingInterval = 0.6f;
   public float rotationAngle = 90f;
   public Vector2Int shotCountRange = new Vector2Int(3, 5);
+  public int angleSpread = 30;
 
   public GameObject projectilePrefab;
   public Transform shootPoint;
@@ -43,7 +44,7 @@ public class Turret : MonoBehaviour
     int shots = Random.Range(shotCountRange.x, shotCountRange.y);
     for (int i = 0; i < shots; i++)
     {
-      int angle = Random.Range(-15, 15);
+      int angle = Random.Range(-angleSpread / 2, angleSpread / 2);
       ShootSingle(Quaternion.Euler(0f, 0f, angle) * shootPoint.rotation);
     }
   }

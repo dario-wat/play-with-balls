@@ -8,6 +8,9 @@ public class TextureGridScript : MonoBehaviour
 
   private ColorGroup[,] colorGrid;
 
+  // Memoize
+  // private Vector2Int[,]
+
   private Texture2D gridTexture;
   private SpriteRenderer spriteRenderer;
   private BoxCollider2D boxCollider;
@@ -133,32 +136,38 @@ public class TextureGridScript : MonoBehaviour
     int centerX = gridCoord.x;
     int centerY = gridCoord.y;
 
+
+    // TODO predict where the ball is going to hit and exit early
+    // TODO manually check for whether a ball is within bounds instead
+    // of doing this whole trigger thing which is probably too slow
     Ball ball = other.gameObject.GetComponent<Ball>();
     if (ball == null
-    //  || ball.colorGroup == colorGrid[centerX, centerY])
+     || ball.colorGroup == colorGrid[centerX, centerY]
     )
     {
       return;
     }
+    UpdateCell(centerX, centerY, ball.colorGroup);
+    Destroy(other.gameObject);
 
-    float radius = ball.splash;
-    bool shouldReduce = false;
-    for (int x = centerX - (int)radius; x <= centerX + (int)radius; x++)
-    {
-      for (int y = centerY - (int)radius; y <= centerY + (int)radius; y++)
-      {
-        if (!IsWithinRadius(centerX, centerY, x, y, radius) || ball.colorGroup == colorGrid[x, y])
-        {
-          continue;
-        }
-        UpdateCell(x, y, ball.colorGroup);
-        shouldReduce = true;
-      }
-    }
-    if (shouldReduce)
-    {
-      ball.ReduceSplash();
-    }
+    // float radius = ball.splash;
+    // bool shouldReduce = false;
+    // for (int x = centerX - (int)radius; x <= centerX + (int)radius; x++)
+    // {
+    //   for (int y = centerY - (int)radius; y <= centerY + (int)radius; y++)
+    //   {
+    //     if (!IsWithinRadius(centerX, centerY, x, y, radius) || ball.colorGroup == colorGrid[x, y])
+    //     {
+    //       continue;
+    //     }
+    //     UpdateCell(x, y, ball.colorGroup);
+    //     shouldReduce = true;
+    //   }
+    // }
+    // if (shouldReduce)
+    // {
+    //   ball.ReduceSplash();
+    // }
   }
 
   private static bool IsWithinRadius(int centerX, int centerY, int x, int y, float radius)
