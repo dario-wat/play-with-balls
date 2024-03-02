@@ -4,49 +4,44 @@ public class BouncingBall : MonoBehaviour
 {
 
   public float speed = 5f;
-  public float angle = 0;    // In radians
-
-  private Screen screen;
 
   void Start()
   {
-    this.screen = Screen.Instance;
     // Set initial velocity
-    this.UpdateVelocity();
+    GetComponent<Rigidbody2D>().velocity = transform.up * speed;
+
+    // Invoke("DestroyGameObject", 10f);
   }
 
-  int frameCount = 0;
+  void Update() { }
 
-  void Update()
+  void OnCollisionEnter2D(Collision2D collision)
   {
-    frameCount++;
-    if (frameCount < 20)
+    // Ignore collisions between balls
+    // TODO maybe remove now that there are layers
+    if (collision.gameObject.layer == LayerMask.NameToLayer("Ball"))
     {
       return;
     }
 
-    // Bounce off walls
-    if ((transform.position.x > this.screen.width / 2 || transform.position.x < -this.screen.width / 2))
-    {
-      frameCount = 0;
-      this.angle = Mathf.PI - this.angle;
+    // DestroyGameObject();
 
-      this.UpdateVelocity();
-    }
-    else if (transform.position.y > this.screen.height / 2 || transform.position.y < -this.screen.height / 2)
+    // Reflect the ball off the collision surface
+    if (collision.gameObject.layer == LayerMask.NameToLayer("Edges"))
     {
-      frameCount = 0;
-      this.angle = -this.angle;
-
-      this.UpdateVelocity();
+      Rigidbody2D rigidBody = GetComponent<Rigidbody2D>();
+      Vector2 reflection = Vector2.Reflect(rigidBody.velocity, collision.contacts[0].normal);
+      rigidBody.velocity = reflection;
     }
   }
 
-  private void UpdateVelocity()
+  void DestroyGameObject()
   {
-    GetComponent<Rigidbody2D>().velocity = new Vector2(
-        this.speed * Mathf.Cos(this.angle),
-        this.speed * Mathf.Sin(this.angle)
-    );
+    Destroy(gameObject);
+  }
+
+  public Color Color()
+  {
+    return GetComponent<SpriteRenderer>().color;
   }
 }
