@@ -31,6 +31,11 @@ public class TextureGridScript : MonoBehaviour
     boxCollider.isTrigger = true;
   }
 
+  void Update()
+  {
+    gridTexture.Apply();
+  }
+
   // Creates a 2D array with ColorGroup for each cell in the grid
   private void CreateColorGrid()
   {
@@ -123,17 +128,34 @@ public class TextureGridScript : MonoBehaviour
   {
     Vector2 circlePosition = other.gameObject.transform.position;
     Vector2Int gridCoord = GetGridCoordFromGlobalPosition(circlePosition);
-    int x = gridCoord.x;
-    int y = gridCoord.y;
+    int centerX = gridCoord.x;
+    int centerY = gridCoord.y;
 
     Ball ball = other.gameObject.GetComponent<Ball>();
-    if (ball == null || ball.colorGroup == colorGrid[x, y])
+    if (ball == null || ball.colorGroup == colorGrid[centerX, centerY])
     {
       return;
     }
 
-    UpdateCell(x, y, ball.colorGroup);
+    float radius = ball.splash;
+    for (int x = centerX - (int)radius; x <= centerX + (int)radius; x++)
+    {
+      for (int y = centerY - (int)radius; y <= centerY + (int)radius; y++)
+      {
+        if (!IsWithinRadius(centerX, centerY, x, y, radius) || ball.colorGroup == colorGrid[x, y])
+        {
+          continue;
+        }
+        UpdateCell(x, y, ball.colorGroup);
+      }
+    }
     Destroy(other.gameObject);
+  }
+
+  private static bool IsWithinRadius(int centerX, int centerY, int x, int y, float radius)
+  {
+    float distance = (float)Mathf.Sqrt(Mathf.Pow(x - centerX, 2) + Mathf.Pow(y - centerY, 2));
+    return distance <= radius;
   }
 
   // Fills a specific cell of the texture grid
@@ -147,7 +169,6 @@ public class TextureGridScript : MonoBehaviour
       squareSize,
       ColorGroups.GetColor(colorGroup)
     );
-    gridTexture.Apply();
   }
 
   // Finds the (x,y) coordinate in the grid for a given global position.
