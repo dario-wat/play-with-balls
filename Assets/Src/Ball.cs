@@ -20,35 +20,46 @@ public class Ball : MonoBehaviour
     spriteRenderer.color = ColorGroups.GetColor(colorGroup);
   }
 
-  void Update() { }
-
-  void OnCollisionEnter2D(Collision2D collision)
+  void Update()
   {
-    // Ignore collisions between balls
-    // TODO maybe remove now that there are layers
-    if (collision.gameObject.layer == LayerMask.NameToLayer("Ball"))
+    Screen screen = Screen.Instance;
+    Vector2? normal = null;
+    if (transform.position.x < -screen.width / 2)
     {
-      return;
+      normal = new Vector2(-1f, 0f);
+    }
+    else if (transform.position.x > screen.width / 2)
+    {
+      normal = new Vector2(1f, 0f);
+    }
+    else if (transform.position.y < -screen.height / 2)
+    {
+      normal = new Vector2(0f, -1f);
+    }
+    else if (transform.position.y > screen.height / 2)
+    {
+      normal = new Vector2(0f, 1f);
     }
 
-    // DestroyGameObject();
-
-    // Reflect the ball off the collision surface
-    if (collision.gameObject.layer == LayerMask.NameToLayer("Edges"))
+    if (normal.HasValue)
     {
-      Rigidbody2D rigidBody = GetComponent<Rigidbody2D>();
-      Vector2 reflection = Vector2.Reflect(rigidBody.velocity, collision.contacts[0].normal);
+      Vector2 reflection = Vector2.Reflect(rigidBody.velocity, normal.Value);
       rigidBody.velocity = reflection;
     }
   }
 
-  void DestroyGameObject()
+  void OnCollisionEnter2D(Collision2D collision)
   {
-    Destroy(gameObject);
-  }
+    // Collisions between balls are ignored due to Layer setup
 
-  public Color Color()
-  {
-    return spriteRenderer.color;
+    // TODO this tends to be expensive, might be better to set bounds
+    // using the grid and bounce the balls off that way
+    // Reflect the ball off the collision surface
+    if (collision.gameObject.layer == LayerMask.NameToLayer("Edges"))
+    {
+      Vector2 reflection = Vector2.Reflect(rigidBody.velocity, collision.contacts[0].normal);
+      // Debug.Log(collision.contacts[0].normal);
+      rigidBody.velocity = reflection;
+    }
   }
 }

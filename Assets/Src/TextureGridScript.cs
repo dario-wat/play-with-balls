@@ -25,7 +25,7 @@ public class TextureGridScript : MonoBehaviour
 
     spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
     spriteRenderer.sprite = sprite;
-    spriteRenderer.sortingOrder = 1;
+    spriteRenderer.sortingOrder = 0;
 
     boxCollider = gameObject.AddComponent<BoxCollider2D>();
     boxCollider.isTrigger = true;
