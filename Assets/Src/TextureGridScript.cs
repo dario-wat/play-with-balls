@@ -30,12 +30,19 @@ public class TextureGridScript : MonoBehaviour
     spriteRenderer.sprite = sprite;
     spriteRenderer.sortingOrder = 0;
 
+    // TODO remove box collider
     boxCollider = gameObject.AddComponent<BoxCollider2D>();
     boxCollider.isTrigger = true;
   }
 
   void Update()
   {
+    Ball[] balls = GameObject.FindObjectsOfType<Ball>();
+    foreach (var obj in balls)
+    {
+      HandleCollision(obj);
+    }
+
     // TODO instead of setting pixels for each ball, maybe it's more
     // performant to simply convert color grid to texture on each update
     gridTexture.Apply();
@@ -117,21 +124,21 @@ public class TextureGridScript : MonoBehaviour
     }
   }
 
-  void OnTriggerEnter2D(Collider2D other)
-  {
-    HandleCollision(other);
-  }
+  // void OnTriggerEnter2D(Collider2D other)
+  // {
+  //   HandleCollision(other);
+  // }
 
-  void OnTriggerStay2D(Collider2D other)
-  {
-    HandleCollision(other);
-  }
+  // void OnTriggerStay2D(Collider2D other)
+  // {
+  //   HandleCollision(other);
+  // }
 
   // Handles the collision between a ball and the grid. Updates the colors
   // accordingly and destroys the ball if necessary.
-  private void HandleCollision(Collider2D other)
+  private void HandleCollision(Ball ball)
   {
-    Vector2 circlePosition = other.gameObject.transform.position;
+    Vector2 circlePosition = ball.transform.position;
     Vector2Int gridCoord = GetGridCoordFromGlobalPosition(circlePosition);
     int centerX = gridCoord.x;
     int centerY = gridCoord.y;
@@ -140,7 +147,7 @@ public class TextureGridScript : MonoBehaviour
     // TODO predict where the ball is going to hit and exit early
     // TODO manually check for whether a ball is within bounds instead
     // of doing this whole trigger thing which is probably too slow
-    Ball ball = other.gameObject.GetComponent<Ball>();
+    // Ball ball = other.gameObject.GetComponent<Ball>();
     if (ball == null
      || ball.colorGroup == colorGrid[centerX, centerY]
     )
@@ -148,7 +155,7 @@ public class TextureGridScript : MonoBehaviour
       return;
     }
     UpdateCell(centerX, centerY, ball.colorGroup);
-    Destroy(other.gameObject);
+    Destroy(ball.gameObject);
 
     // float radius = ball.splash;
     // bool shouldReduce = false;

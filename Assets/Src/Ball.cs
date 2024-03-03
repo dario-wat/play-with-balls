@@ -6,6 +6,7 @@ public class Ball : MonoBehaviour
   public ColorGroup colorGroup;
   public float speed = 5f;
   public float splash = 2f;
+  public Bounds bounds;
 
   private Rigidbody2D rigidBody;
   private SpriteRenderer spriteRenderer;
@@ -32,27 +33,28 @@ public class Ball : MonoBehaviour
     // TODO this currently uses manual physics because it's a lot more performant.
     // It can handle >10k balls compared to physics handling about 4k.
     // In the future I might wanna also disable physics for the grid as well.
+    // TODO set bounds from texture 2d
     Screen screen = Screen.Instance;
     Vector2? normal = null;
     bool canChangeHorizontal = horizontalChange < 0;
     bool canChangeVertical = verticalChange < 0;
     // TODO account for ball size
-    if (canChangeHorizontal && transform.position.x < -screen.width / 2)
+    if (canChangeHorizontal && transform.position.x < bounds.min.x)
     {
       normal = new Vector2(-1f, 0f);
       horizontalChange = DIRECTION_CHANGE_LIMIT;
     }
-    else if (canChangeHorizontal && transform.position.x > screen.width / 2)
+    else if (canChangeHorizontal && transform.position.x > bounds.max.x)
     {
       normal = new Vector2(1f, 0f);
       horizontalChange = DIRECTION_CHANGE_LIMIT;
     }
-    else if (canChangeVertical && transform.position.y < -screen.height / 2)
+    else if (canChangeVertical && transform.position.y < bounds.min.y)
     {
       normal = new Vector2(0f, -1f);
       verticalChange = DIRECTION_CHANGE_LIMIT;
     }
-    else if (canChangeVertical && transform.position.y > screen.height / 2)
+    else if (canChangeVertical && transform.position.y > bounds.max.y)
     {
       normal = new Vector2(0f, 1f);
       verticalChange = DIRECTION_CHANGE_LIMIT;
