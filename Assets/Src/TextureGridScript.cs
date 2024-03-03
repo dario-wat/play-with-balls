@@ -1,7 +1,6 @@
 using UnityEngine;
 
-public class TextureGridScript : MonoBehaviour
-{
+public class TextureGridScript : MonoBehaviour {
   public int rows = 10;
   public int columns = 10;
   public int squareSize = 20; // In pixels
@@ -15,8 +14,7 @@ public class TextureGridScript : MonoBehaviour
   private SpriteRenderer spriteRenderer;
   private BoxCollider2D boxCollider;
 
-  void Start()
-  {
+  void Start() {
     CreateColorGrid();
     CreateTextureGrid();
 
@@ -35,11 +33,9 @@ public class TextureGridScript : MonoBehaviour
     boxCollider.isTrigger = true;
   }
 
-  void Update()
-  {
+  void Update() {
     Ball[] balls = GameObject.FindObjectsOfType<Ball>();
-    foreach (var obj in balls)
-    {
+    foreach (var obj in balls) {
       HandleCollision(obj);
     }
 
@@ -49,8 +45,7 @@ public class TextureGridScript : MonoBehaviour
   }
 
   // Creates a 2D array with ColorGroup for each cell in the grid
-  private void CreateColorGrid()
-  {
+  private void CreateColorGrid() {
     colorGrid = new ColorGroup[rows, columns];
     FillColorGridArea(0, 0, columns / 2, rows / 2, ColorGroup.Blue);
     FillColorGridArea(columns / 2, 0, columns / 2, rows / 2, ColorGroup.Green);
@@ -65,12 +60,9 @@ public class TextureGridScript : MonoBehaviour
     int width,
     int height,
     ColorGroup colorGroup
-  )
-  {
-    for (int x = startX; x < startX + width; x++)
-    {
-      for (int y = startY; y < startY + height; y++)
-      {
+  ) {
+    for (int x = startX; x < startX + width; x++) {
+      for (int y = startY; y < startY + height; y++) {
         colorGrid[x, y] = colorGroup;
       }
     }
@@ -78,8 +70,7 @@ public class TextureGridScript : MonoBehaviour
 
   // Initializes the texture grid by creating a Texture2D and applying
   // colors to pixels according to the color grid.
-  private void CreateTextureGrid()
-  {
+  private void CreateTextureGrid() {
     // Initialize the Texture2D with transparency
     gridTexture = new Texture2D(
       columns * squareSize,
@@ -89,17 +80,14 @@ public class TextureGridScript : MonoBehaviour
     );
 
     Color[] transparentPixels = new Color[columns * squareSize * rows * squareSize];
-    for (int i = 0; i < transparentPixels.Length; i++)
-    {
+    for (int i = 0; i < transparentPixels.Length; i++) {
       transparentPixels[i] = Color.clear;
     }
     gridTexture.SetPixels(transparentPixels);
 
     // Fill the texture grid from the color grid
-    for (int x = 0; x < columns; x++)
-    {
-      for (int y = 0; y < rows; y++)
-      {
+    for (int x = 0; x < columns; x++) {
+      for (int y = 0; y < rows; y++) {
         FillTextureGridArea(
           x * squareSize,
           y * squareSize,
@@ -113,12 +101,9 @@ public class TextureGridScript : MonoBehaviour
   }
 
   // Fills the texture grid area with a specific color
-  private void FillTextureGridArea(int startX, int startY, int width, int height, Color color)
-  {
-    for (int x = startX; x < startX + width; x++)
-    {
-      for (int y = startY; y < startY + height; y++)
-      {
+  private void FillTextureGridArea(int startX, int startY, int width, int height, Color color) {
+    for (int x = startX; x < startX + width; x++) {
+      for (int y = startY; y < startY + height; y++) {
         gridTexture.SetPixel(x, y, color);
       }
     }
@@ -136,8 +121,7 @@ public class TextureGridScript : MonoBehaviour
 
   // Handles the collision between a ball and the grid. Updates the colors
   // accordingly and destroys the ball if necessary.
-  private void HandleCollision(Ball ball)
-  {
+  private void HandleCollision(Ball ball) {
     Vector2 circlePosition = ball.transform.position;
     Vector2Int gridCoord = GetGridCoordFromGlobalPosition(circlePosition);
     int centerX = gridCoord.x;
@@ -150,8 +134,7 @@ public class TextureGridScript : MonoBehaviour
     // Ball ball = other.gameObject.GetComponent<Ball>();
     if (ball == null
      || ball.colorGroup == colorGrid[centerX, centerY]
-    )
-    {
+    ) {
       return;
     }
     UpdateCell(centerX, centerY, ball.colorGroup);
@@ -177,15 +160,13 @@ public class TextureGridScript : MonoBehaviour
     // }
   }
 
-  private static bool IsWithinRadius(int centerX, int centerY, int x, int y, float radius)
-  {
+  private static bool IsWithinRadius(int centerX, int centerY, int x, int y, float radius) {
     float distance = (float)Mathf.Sqrt(Mathf.Pow(x - centerX, 2) + Mathf.Pow(y - centerY, 2));
     return distance <= radius;
   }
 
   // Fills a specific cell of the texture grid
-  private void UpdateCell(int x, int y, ColorGroup colorGroup)
-  {
+  private void UpdateCell(int x, int y, ColorGroup colorGroup) {
     colorGrid[x, y] = colorGroup;
     FillTextureGridArea(
       x * squareSize,
@@ -199,8 +180,7 @@ public class TextureGridScript : MonoBehaviour
   // Finds the (x,y) coordinate in the grid for a given global position.
   // This will return something even if the point is outside of the grid.
   // TODO should probably fix the above.
-  private Vector2Int GetGridCoordFromGlobalPosition(Vector2 globalPosition)
-  {
+  private Vector2Int GetGridCoordFromGlobalPosition(Vector2 globalPosition) {
     Vector2 localPosition = transform.InverseTransformPoint(globalPosition);
 
     Bounds bounds = boxCollider.bounds;
@@ -212,8 +192,8 @@ public class TextureGridScript : MonoBehaviour
     float minY = localMin.y;
     float maxY = localMax.y;
 
-    int x = Mathf.FloorToInt(((localPosition.x - minX) / (maxX - minX)) * columns);
-    int y = Mathf.FloorToInt(((localPosition.y - minY) / (maxY - minY)) * rows);
+    int x = Mathf.FloorToInt((localPosition.x - minX) / (maxX - minX) * columns);
+    int y = Mathf.FloorToInt((localPosition.y - minY) / (maxY - minY) * rows);
 
     int clampedX = Mathf.Clamp(x, 0, columns - 1);
     int clampedY = Mathf.Clamp(y, 0, rows - 1);

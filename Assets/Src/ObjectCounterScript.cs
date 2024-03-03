@@ -1,9 +1,7 @@
 using UnityEngine;
 
-public class ObjectCounterScript : MonoBehaviour
-{
-    void Update()
-    {
+public class ObjectCounterScript : MonoBehaviour {
+    void Update() {
         // Find all objects of type GameObject in the scene
         GameObject[] allObjects = GameObject.FindObjectsOfType<GameObject>();
 
