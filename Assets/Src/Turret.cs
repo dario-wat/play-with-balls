@@ -1,13 +1,12 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class Turret : MonoBehaviour {
+
   public ColorGroup colorGroup;
   public float rotationSpeed = 1f;
   public float shootingInterval = 0.6f;
   public float rotationAngle = 90f;
-  public Vector2Int shotCountRange = new Vector2Int(3, 5);
+  public Vector2Int shotCountRange = new(3, 5);
   public int angleSpread = 30;
 
   public GameObject projectilePrefab;
@@ -18,7 +17,7 @@ public class Turret : MonoBehaviour {
   private float rotationDirection = 1.0f;
 
   void Start() {
-    InvokeRepeating("Shoot", 0f, shootingInterval);
+    InvokeRepeating(nameof(Shoot), 0f, shootingInterval);
   }
 
   void Update() {

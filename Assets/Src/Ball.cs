@@ -55,18 +55,6 @@ public class Ball : MonoBehaviour {
     }
   }
 
-  void OnCollisionEnter2D(Collision2D collision) {
-    // Collisions between balls are ignored due to Layer setup
-
-    // TODO this tends to be expensive, might be better to set bounds
-    // using the grid and bounce the balls off that way
-    // Reflect the ball off the collision surface
-    if (collision.gameObject.layer == LayerMask.NameToLayer("Edges")) {
-      Vector2 reflection = Vector2.Reflect(rigidBody.velocity, collision.contacts[0].normal);
-      rigidBody.velocity = reflection;
-    }
-  }
-
   public void ReduceSplash() {
     splash -= 1f;
     if (splash <= 0f) {

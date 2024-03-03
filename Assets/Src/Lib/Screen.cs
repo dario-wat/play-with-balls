@@ -14,8 +14,8 @@ public class Screen {
       float cameraHeight = mainCamera.orthographicSize * 2f;
       float cameraWidth = cameraHeight * mainCamera.aspect;
 
-      this.width = cameraWidth;
-      this.height = cameraHeight;
+      width = cameraWidth;
+      height = cameraHeight;
     } else {
       throw new Exception("Camera not found!");
     }
@@ -23,10 +23,7 @@ public class Screen {
 
   public static Screen Instance {
     get {
-      if (instance == null) {
-        instance = new Screen();
-      }
-
+      instance ??= new Screen();
       return instance;
     }
   }
