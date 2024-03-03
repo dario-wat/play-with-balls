@@ -1,3 +1,4 @@
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class TextureGridScript : MonoBehaviour {
@@ -132,37 +133,42 @@ public class TextureGridScript : MonoBehaviour {
     // TODO manually check for whether a ball is within bounds instead
     // of doing this whole trigger thing which is probably too slow
     // Ball ball = other.gameObject.GetComponent<Ball>();
-    if (ball == null
-     || ball.colorGroup == colorGrid[centerX, centerY]
-    ) {
-      return;
-    }
-    UpdateCell(centerX, centerY, ball.colorGroup);
-    Destroy(ball.gameObject);
+    // if (ball == null
+    //  || ball.colorGroup == colorGrid[centerX, centerY]
+    // ) {
+    //   return;
+    // }
+    // UpdateCell(centerX, centerY, ball.colorGroup);
+    // Destroy(ball.gameObject);
 
-    // float radius = ball.splash;
-    // bool shouldReduce = false;
-    // for (int x = centerX - (int)radius; x <= centerX + (int)radius; x++)
-    // {
-    //   for (int y = centerY - (int)radius; y <= centerY + (int)radius; y++)
-    //   {
-    //     if (!IsWithinRadius(centerX, centerY, x, y, radius) || ball.colorGroup == colorGrid[x, y])
-    //     {
-    //       continue;
-    //     }
-    //     UpdateCell(x, y, ball.colorGroup);
-    //     shouldReduce = true;
-    //   }
-    // }
-    // if (shouldReduce)
-    // {
-    //   ball.ReduceSplash();
-    // }
+    float radius = ball.splash;
+    bool shouldReduce = false;
+
+    for (int x = centerX - (int)radius; x <= centerX + (int)radius; x++) {
+      for (int y = centerY - (int)radius; y <= centerY + (int)radius; y++) {
+        if (
+          !IsCoordInBounds(x, y)
+          || !IsWithinRadius(centerX, centerY, x, y, radius)
+          || ball.colorGroup == colorGrid[x, y]
+          ) {
+          continue;
+        }
+        UpdateCell(x, y, ball.colorGroup);
+        shouldReduce = true;
+      }
+    }
+    if (shouldReduce) {
+      ball.ReduceSplash();
+    }
   }
 
   private static bool IsWithinRadius(int centerX, int centerY, int x, int y, float radius) {
     float distance = (float)Mathf.Sqrt(Mathf.Pow(x - centerX, 2) + Mathf.Pow(y - centerY, 2));
     return distance <= radius;
+  }
+
+  private bool IsCoordInBounds(int x, int y) {
+    return x >= 0 && y >= 0 && x < columns && y < rows;
   }
 
   // Fills a specific cell of the texture grid

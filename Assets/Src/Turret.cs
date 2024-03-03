@@ -11,7 +11,6 @@ public class Turret : MonoBehaviour {
 
   public GameObject projectilePrefab;
   public Transform shootPoint;
-  public Transform ballContainer;
 
   private float rotated = 0f;
   private float rotationDirection = 1.0f;
@@ -46,7 +45,5 @@ public class Turret : MonoBehaviour {
 
     Ball projectileScript = newProjectile.GetComponent<Ball>();
     projectileScript.colorGroup = colorGroup;
-
-    newProjectile.transform.parent = ballContainer;
   }
 }

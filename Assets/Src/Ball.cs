@@ -7,6 +7,9 @@ public class Ball : MonoBehaviour {
   public float splash = 2f;
   public Bounds bounds;
 
+  // TODO
+  // public Transform ballContainer;
+
   private Rigidbody2D rigidBody;
   private SpriteRenderer spriteRenderer;
 
@@ -22,6 +25,8 @@ public class Ball : MonoBehaviour {
     // Set ball color
     spriteRenderer = GetComponent<SpriteRenderer>();
     spriteRenderer.color = ColorGroups.GetColor(colorGroup);
+
+    // transform.parent = ballContainer;
   }
 
   void Update() {

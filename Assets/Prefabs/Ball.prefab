@@ -127,7 +127,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   colorGroup: 0
   speed: 1
-  splash: 2
+  splash: 3
   bounds:
     m_Center: {x: 4, y: 0, z: 0}
     m_Extent: {x: 5, y: 5, z: 0}
