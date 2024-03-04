@@ -132,7 +132,7 @@ public class TextureGridScript : MonoBehaviour {
     // // Destroy(ball.gameObject);
     // ball.ReduceSplash();
 
-    float radius = ball.splash;
+    float radius = ball.power;
     bool shouldReduce = false;
 
     for (int x = centerX - (int)radius; x <= centerX + (int)radius; x++) {
@@ -149,7 +149,7 @@ public class TextureGridScript : MonoBehaviour {
       }
     }
     if (shouldReduce) {
-      ball.ReduceSplash();
+      ball.ReducePower();
     }
   }
 
