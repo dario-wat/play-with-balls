@@ -161,7 +161,6 @@ MonoBehaviour:
   angleSpread: 30
   projectilePrefab: {fileID: 5044330627413251819, guid: 287a616acbdb98b44ae0206f2a776a28, type: 3}
   shootPoint: {fileID: 1848021310}
-  ballContainer: {fileID: 0}
 --- !u!212 &306657007
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -230,37 +229,6 @@ Transform:
   - {fileID: 1848021310}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 180}
---- !u!1 &335283121
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 335283122}
-  m_Layer: 0
-  m_Name: BallContainer
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &335283122
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 335283121}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.6196101, y: 0.19558915, z: 0.083099335}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &519420028
 GameObject:
   m_ObjectHideFlags: 0
@@ -422,7 +390,6 @@ MonoBehaviour:
   angleSpread: 30
   projectilePrefab: {fileID: 5044330627413251819, guid: 287a616acbdb98b44ae0206f2a776a28, type: 3}
   shootPoint: {fileID: 1590328035}
-  ballContainer: {fileID: 335283122}
 --- !u!212 &1249497791
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -489,6 +456,37 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1590328035}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1414483007
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1414483008}
+  m_Layer: 0
+  m_Name: BallContainer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1414483008
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1414483007}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -3.8940792, y: 1.0297918, z: 0.10951655}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1590328034
@@ -587,11 +585,10 @@ MonoBehaviour:
   rotationSpeed: 60
   shootingInterval: 0.02
   rotationAngle: 90
-  shotCountRange: {x: 3, y: 5}
-  angleSpread: 30
+  shotCountRange: {x: 6, y: 8}
+  angleSpread: 40
   projectilePrefab: {fileID: 5044330627413251819, guid: 287a616acbdb98b44ae0206f2a776a28, type: 3}
   shootPoint: {fileID: 795088767}
-  ballContainer: {fileID: 0}
 --- !u!212 &1972490122
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -810,6 +807,10 @@ PrefabInstance:
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 6002014623606108857, guid: e4355de7fb15f154399211e75c02592e, type: 3}
+      propertyPath: ballContainer
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 6002014623606108857, guid: e4355de7fb15f154399211e75c02592e, type: 3}
       propertyPath: shootingInterval
       value: 0.02
       objectReference: {fileID: 0}
@@ -818,67 +819,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e4355de7fb15f154399211e75c02592e, type: 3}
---- !u!1001 &2697646255514705618
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 1174095841996605665, guid: f2df57e322377ea408d80c07b1842618, type: 3}
-      propertyPath: m_Name
-      value: Edges
-      objectReference: {fileID: 0}
-    - target: {fileID: 1174095841996605665, guid: f2df57e322377ea408d80c07b1842618, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4682166303635167473, guid: f2df57e322377ea408d80c07b1842618, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4682166303635167473, guid: f2df57e322377ea408d80c07b1842618, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4682166303635167473, guid: f2df57e322377ea408d80c07b1842618, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4682166303635167473, guid: f2df57e322377ea408d80c07b1842618, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4682166303635167473, guid: f2df57e322377ea408d80c07b1842618, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4682166303635167473, guid: f2df57e322377ea408d80c07b1842618, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4682166303635167473, guid: f2df57e322377ea408d80c07b1842618, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4682166303635167473, guid: f2df57e322377ea408d80c07b1842618, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4682166303635167473, guid: f2df57e322377ea408d80c07b1842618, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4682166303635167473, guid: f2df57e322377ea408d80c07b1842618, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: f2df57e322377ea408d80c07b1842618, type: 3}
 --- !u!1001 &8810669957034800766
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -949,7 +889,6 @@ SceneRoots:
   - {fileID: 1972490123}
   - {fileID: 1249497792}
   - {fileID: 306657008}
-  - {fileID: 2697646255514705618}
   - {fileID: 8810669957034800766}
   - {fileID: 1108271827036370332}
-  - {fileID: 335283122}
+  - {fileID: 1414483008}

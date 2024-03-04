@@ -80,11 +80,11 @@ public class TextureGridScript : MonoBehaviour {
       false
     );
 
-    Color[] transparentPixels = new Color[columns * squareSize * rows * squareSize];
+    Color32[] transparentPixels = new Color32[columns * squareSize * rows * squareSize];
     for (int i = 0; i < transparentPixels.Length; i++) {
       transparentPixels[i] = Color.clear;
     }
-    gridTexture.SetPixels(transparentPixels);
+    gridTexture.SetPixels32(transparentPixels);
 
     // Fill the texture grid from the color grid
     for (int x = 0; x < columns; x++) {
@@ -110,15 +110,6 @@ public class TextureGridScript : MonoBehaviour {
     }
   }
 
-  // void OnTriggerEnter2D(Collider2D other)
-  // {
-  //   HandleCollision(other);
-  // }
-
-  // void OnTriggerStay2D(Collider2D other)
-  // {
-  //   HandleCollision(other);
-  // }
 
   // Handles the collision between a ball and the grid. Updates the colors
   // accordingly and destroys the ball if necessary.
@@ -129,17 +120,17 @@ public class TextureGridScript : MonoBehaviour {
     int centerY = gridCoord.y;
 
 
+
     // TODO predict where the ball is going to hit and exit early
     // TODO manually check for whether a ball is within bounds instead
     // of doing this whole trigger thing which is probably too slow
-    // Ball ball = other.gameObject.GetComponent<Ball>();
-    // if (ball == null
-    //  || ball.colorGroup == colorGrid[centerX, centerY]
+    // if (ball.colorGroup == colorGrid[centerX, centerY]
     // ) {
     //   return;
     // }
     // UpdateCell(centerX, centerY, ball.colorGroup);
-    // Destroy(ball.gameObject);
+    // // Destroy(ball.gameObject);
+    // ball.ReduceSplash();
 
     float radius = ball.splash;
     bool shouldReduce = false;
