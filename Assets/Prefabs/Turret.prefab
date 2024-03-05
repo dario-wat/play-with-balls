@@ -48,7 +48,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &5537628394625600885
 Transform:
   m_ObjectHideFlags: 0
@@ -58,8 +58,8 @@ Transform:
   m_GameObject: {fileID: 2751515000340063928}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
-  m_LocalPosition: {x: -9.41, y: 3.26, z: 0}
-  m_LocalScale: {x: 0.6, y: 0.6, z: 0.6}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.2, y: 0.2, z: 0.6}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2388768965496769040}
@@ -105,7 +105,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_Sprite: {fileID: 21300000, guid: 809baeb69d36dca42a2211d9ca853b66, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -130,8 +130,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   colorGroup: 0
-  rotationSpeed: 60
-  shootingInterval: 0.5
-  rotationAngle: 20
+  rotationSpeed: 30
+  shootingInterval: 0.02
+  rotationAngle: 120
+  shotCountRange:
+    lo: 3
+    hi: 5
+  angleSpread: 30
+  health: 1000
+  totalShots: 1000
   projectilePrefab: {fileID: 5044330627413251819, guid: 287a616acbdb98b44ae0206f2a776a28, type: 3}
   shootPoint: {fileID: 2388768965496769040}
+  healthText: {fileID: 0}

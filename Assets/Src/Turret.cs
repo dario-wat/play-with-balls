@@ -14,7 +14,8 @@ public class Turret : MonoBehaviour {
 
   public GameObject projectilePrefab;
   public Transform shootPoint;
-  public TextMeshProUGUI healthText;
+  public TextMeshProUGUI healthText;  // Optional
+  public TextMeshProUGUI shotsText;   // Optional
 
   private float rotated = 0f;
   private float rotationDirection = 1.0f;
@@ -36,7 +37,9 @@ public class Turret : MonoBehaviour {
 
     // TODO this should be updated on shot taken
     // TODO it should also be health
-    healthText.text = totalShots.ToString();
+    if (healthText != null) {
+      healthText.text = health.ToString();
+    }
   }
 
   // TODO maybe use normal distribution
@@ -52,8 +55,10 @@ public class Turret : MonoBehaviour {
   }
 
   public void UpdateTotalShots(int diff) {
-    // TODO update total shots text
     totalShots += diff;
+    if (shotsText != null) {
+      shotsText.text = totalShots.ToString();
+    }
   }
 
   private void ShootSingle(Quaternion rotation) {
