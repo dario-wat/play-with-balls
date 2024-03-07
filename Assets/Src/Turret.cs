@@ -14,6 +14,7 @@ public class Turret : MonoBehaviour {
 
   public GameObject projectilePrefab;
   public Transform shootPoint;
+  public GameObject turretContainer;
   public TextMeshProUGUI healthText;  // Optional
   public TextMeshProUGUI shotsText;   // Optional
 
@@ -79,7 +80,7 @@ public class Turret : MonoBehaviour {
   private void UpdateHealth(int diff) {
     health += diff;
     if (health <= 0) {
-      Destroy(transform.parent.gameObject);
+      Destroy(turretContainer);
       return;
     }
 

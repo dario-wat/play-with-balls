@@ -93,6 +93,10 @@ PrefabInstance:
       propertyPath: healthText
       value: 
       objectReference: {fileID: 7118311815613879241}
+    - target: {fileID: 6002014623606108857, guid: e4355de7fb15f154399211e75c02592e, type: 3}
+      propertyPath: turretContainer
+      value: 
+      objectReference: {fileID: 7973333505179248522}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
