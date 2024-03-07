@@ -68,4 +68,21 @@ public class Turret : MonoBehaviour {
     Ball projectileScript = newProjectile.GetComponent<Ball>();
     projectileScript.colorGroup = colorGroup;
   }
+
+  void OnTriggerEnter2D(Collider2D collider) {
+    if (collider.TryGetComponent<Ball>(out var ball) && ball.colorGroup != colorGroup) {
+      UpdateHealth(-ball.power);
+      Destroy(ball.gameObject);
+    }
+  }
+
+  private void UpdateHealth(int diff) {
+    health += diff;
+    if (health <= 0) {
+      Destroy(transform.parent.gameObject);
+      return;
+    }
+
+    healthText.text = health.ToString();
+  }
 }

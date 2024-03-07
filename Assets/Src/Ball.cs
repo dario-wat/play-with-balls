@@ -4,7 +4,7 @@ public class Ball : MonoBehaviour {
 
   public ColorGroup colorGroup;
   public float speed = 5f;
-  public float power = 2f;
+  public int power = 2;
   // TODO bounds shold be inferred from the grid
   public Bounds bounds;
 
@@ -62,8 +62,8 @@ public class Ball : MonoBehaviour {
   }
 
   public void ReducePower() {
-    power -= 1f;
-    if (power <= 0f) {
+    power -= 1;
+    if (power <= 0) {
       Destroy(gameObject);
     }
   }

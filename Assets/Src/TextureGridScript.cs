@@ -1,4 +1,3 @@
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class TextureGridScript : MonoBehaviour {
@@ -35,7 +34,7 @@ public class TextureGridScript : MonoBehaviour {
   }
 
   void Update() {
-    Ball[] balls = GameObject.FindObjectsOfType<Ball>();
+    Ball[] balls = FindObjectsOfType<Ball>();
     foreach (var obj in balls) {
       HandleCollision(obj);
     }
