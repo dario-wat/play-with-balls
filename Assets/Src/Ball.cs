@@ -40,17 +40,18 @@ public class Ball : MonoBehaviour {
     Vector2? normal = null;
     bool canChangeHorizontal = horizontalChange < 0;
     bool canChangeVertical = verticalChange < 0;
+    float r = spriteRenderer.size.x / 2;
     // TODO account for ball size
-    if (canChangeHorizontal && transform.position.x < bounds.min.x) {
+    if (canChangeHorizontal && transform.position.x < bounds.min.x + r) {
       normal = new Vector2(-1f, 0f);
       horizontalChange = DIRECTION_CHANGE_LIMIT;
-    } else if (canChangeHorizontal && transform.position.x > bounds.max.x) {
+    } else if (canChangeHorizontal && transform.position.x > bounds.max.x - r) {
       normal = new Vector2(1f, 0f);
       horizontalChange = DIRECTION_CHANGE_LIMIT;
-    } else if (canChangeVertical && transform.position.y < bounds.min.y) {
+    } else if (canChangeVertical && transform.position.y < bounds.min.y + r) {
       normal = new Vector2(0f, -1f);
       verticalChange = DIRECTION_CHANGE_LIMIT;
-    } else if (canChangeVertical && transform.position.y > bounds.max.y) {
+    } else if (canChangeVertical && transform.position.y > bounds.max.y - r) {
       normal = new Vector2(0f, 1f);
       verticalChange = DIRECTION_CHANGE_LIMIT;
     }
