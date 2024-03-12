@@ -6,13 +6,10 @@ public class TextureGridScript : MonoBehaviour {
   public int squareSize = 20; // In pixels
 
   private ColorGroup[,] colorGrid;
-
-  // Memoize
-  // private Vector2Int[,]
+  private Bounds bounds;
 
   private Texture2D gridTexture;
   private SpriteRenderer spriteRenderer;
-  private BoxCollider2D boxCollider;
 
   void Start() {
     CreateColorGrid();
@@ -28,9 +25,7 @@ public class TextureGridScript : MonoBehaviour {
     spriteRenderer.sprite = sprite;
     spriteRenderer.sortingOrder = 0;
 
-    // TODO remove box collider
-    boxCollider = gameObject.AddComponent<BoxCollider2D>();
-    boxCollider.isTrigger = true;
+    bounds = new Bounds(spriteRenderer.transform.position, spriteRenderer.size);
   }
 
   void Update() {
@@ -179,7 +174,6 @@ public class TextureGridScript : MonoBehaviour {
   private Vector2Int GetGridCoordFromGlobalPosition(Vector2 globalPosition) {
     Vector2 localPosition = transform.InverseTransformPoint(globalPosition);
 
-    Bounds bounds = boxCollider.bounds;
     Vector2 localMin = transform.InverseTransformPoint(bounds.min);
     Vector2 localMax = transform.InverseTransformPoint(bounds.max);
 
