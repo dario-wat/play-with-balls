@@ -130,7 +130,7 @@ MonoBehaviour:
   speed: 1
   power: 2
   bounds:
-    m_Center: {x: 4, y: 0, z: 0}
+    m_Center: {x: 3.85, y: 0, z: 0}
     m_Extent: {x: 5, y: 5, z: 0}
 --- !u!58 &2827304629492211297
 CircleCollider2D:
