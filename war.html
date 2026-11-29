@@ -1,0 +1,842 @@
+<title>Pit Drop Territory War</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one wide stage (drop lanes on the left, 640x640 arena on the right) with an instrument panel beside it; stacks on phones.
+   Single dark look by choice so the four team colors carry all the saturation. */
+:root {
+  --bg: #0c0e13;
+  --panel: #141720;
+  --line: #262b39;
+  --fg: #e7e9ef;
+  --muted: #8b91a4;
+  --accent: #fcba03;
+  --display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 14px; line-height: 1.45; }
+
+.app {
+  box-sizing: border-box;
+  min-height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  padding-block: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.stage { min-width: 0; display: flex; align-items: flex-start; justify-content: center; }
+#stage {
+  display: block;
+  width: min(100%, calc((100dvh - 34px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 1100 / 640));
+  max-width: 100%;
+  aspect-ratio: 1100 / 640;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--bg);
+}
+
+.panel { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: 0.01em; text-wrap: balance; }
+.sub { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+h2 { margin: 0 0 8px; font-family: var(--display); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+
+.meters { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.meter { background: var(--panel); padding: 7px 10px; }
+.meter b { display: block; font-family: var(--mono); font-weight: 600; font-size: 19px; font-variant-numeric: tabular-nums; }
+.meter span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.meter.hot b { color: var(--accent); }
+
+.teams { display: flex; flex-direction: column; gap: 10px; }
+.team { display: grid; grid-template-columns: 12px 56px minmax(0, 1fr) 50px; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.sw { width: 12px; height: 12px; border-radius: 50%; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; }
+.pct { font-family: var(--mono); text-align: right; }
+.tinfo { grid-column: 2 / -1; font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: -6px; }
+.tinfo.dead { text-decoration: line-through; opacity: 0.6; }
+.status { display: flex; justify-content: space-between; gap: 8px; font-family: var(--display); font-weight: 600; }
+.status #statusText { color: var(--accent); min-width: 0; }
+.status #clock { font-family: var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; min-height: 8.5em; }
+.feed li { display: grid; grid-template-columns: 38px 8px minmax(0, 1fr); gap: 8px; align-items: center; }
+.feed time { font-family: var(--mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.feed .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+button, select {
+  font: inherit; font-size: 13px; color: var(--fg); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 3px; padding: 7px 12px; cursor: pointer;
+}
+button:hover, select:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); color: #17130a; border-color: var(--accent); font-weight: 600; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.controls { display: flex; flex-direction: column; gap: 11px; }
+.ctl label { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+.ctl output { font-family: var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.ctl input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; }
+.ctl select { width: 100%; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.check input { accent-color: var(--accent); margin: 0; }
+.note { margin: 0; font-size: 12px; color: var(--muted); max-width: 65ch; }
+
+@media (max-width: 860px) {
+  .app { grid-template-columns: 1fr; }
+  #stage { width: 100%; }
+}
+</style>
+
+<div class="app">
+  <div class="stage"><canvas id="stage" aria-label="Drop lanes and territory arena"></canvas></div>
+
+  <aside class="panel">
+    <div>
+      <h1>Pit Drop Territory War</h1>
+      <p class="sub">Marbles land in pits to build each team's ammo. Release sends it to the turret.</p>
+    </div>
+
+    <div class="meters">
+      <div class="meter hot"><b id="mBalls">0</b><span>Arena balls</span></div>
+      <div class="meter"><b id="mFps">0</b><span>FPS</span></div>
+      <div class="meter"><b id="mSim">0.0</b><span>Sim ms / frame</span></div>
+      <div class="meter"><b id="mDraw">0.0</b><span>Draw ms / frame</span></div>
+    </div>
+
+    <section>
+      <div class="status"><span id="statusText" aria-live="polite">Round started</span><span id="clock">0:00</span></div>
+    </section>
+
+    <section>
+      <h2>Teams</h2>
+      <div class="teams" id="teams"></div>
+    </section>
+
+    <section>
+      <h2>Events</h2>
+      <ul class="feed" id="feed"></ul>
+    </section>
+
+    <div class="buttons">
+      <button class="primary" id="btnPause">Pause</button>
+      <button id="btnReset">Restart</button>
+    </div>
+
+    <section class="controls">
+      <h2>Settings</h2>
+      <div class="ctl"><label for="drop">Marble drop rate <output id="dropOut"></output></label><input id="drop" type="range" min="0.2" max="6" step="0.1" value="1.4"></div>
+      <div class="ctl"><label for="simSpeed">Simulation speed</label>
+        <select id="simSpeed">
+          <option value="1" selected>1× real time</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+          <option value="8">8×</option>
+        </select>
+      </div>
+      <div class="ctl"><label for="speed">Arena ball speed <output id="speedOut"></output></label><input id="speed" type="range" min="60" max="320" step="10" value="150"></div>
+      <div class="ctl"><label for="power">Ball power <output id="powerOut"></output></label><input id="power" type="range" min="1" max="8" value="4"></div>
+      <div class="ctl"><label for="hp">Turret health <output id="hpOut"></output></label><input id="hp" type="range" min="500" max="20000" step="500" value="3000"></div>
+      <div class="ctl"><label for="layout">Pit layout</label>
+        <select id="layout">
+          <option value="classic" selected>+10 · ×2 · Release · ×2 · +10</option>
+          <option value="greedy">×2 · +10 · Release · +10 · ×2</option>
+          <option value="edges">Release · ×2 · +10 · ×2 · Release</option>
+        </select>
+      </div>
+      <label class="check"><input id="auto" type="checkbox" checked> Start a new round 5 s after a win</label>
+      <p class="note">Each lane holds a count that starts at 0. A marble in +10 adds 10, ×2 doubles it, and Release moves the whole count to that team's turret as ammo. A lane holds at most 20,000. A turret fires at least 40 balls a second and empties large stocks within about 2.5 s. Arena balls repaint enemy cells within a radius equal to their power, losing 1 power each time. Health and pit layout apply on restart.</p>
+    </section>
+  </aside>
+</div>
+
+<script>
+(() => {
+  // ---------- World layout (world units; canvas renders at 2x) ----------
+  const S = 2;
+  const LW = 110, LANES = 4, PW = LW * LANES, GAP = 20, AX = PW + GAP;
+  const G = 640;                         // arena grid: 640 x 640 cells, 1 cell = 1 world unit
+  const W = AX + G, H = 640;
+
+  const PAL = [[15, 78, 252], [2, 189, 33], [242, 24, 53], [252, 186, 3]]; // Blue, Green, Red, Yellow
+  const NAMES = ['Blue', 'Green', 'Red', 'Yellow'];
+  const CSS = PAL.map(c => `rgb(${c})`);
+  const CSSA = (c, a) => `rgba(${PAL[c]},${a})`;
+  const LANE_TEAM = [2, 3, 0, 1];        // lanes left to right: Red, Yellow, Blue, Green (matches arena reading order)
+  const TURRET_POS = [[64, 576], [576, 576], [64, 64], [576, 64]];
+
+  // Arena
+  const CAP = 400000;
+  const TURRET_R = 12;
+  const SWEEP = Math.PI / 4;
+  const ROT_SPEED = 40 * Math.PI / 180;
+  const SPREAD = 30 * Math.PI / 180;
+  const BASE_RATE = 40;                  // balls per second minimum
+  const DRAIN = 2.5;                     // seconds to empty a large stock
+  const COLLECT_CAP = 20000;             // most a lane can hold, so the most one release can send
+
+  // Drop lanes
+  const MARBLE_R = 4;
+  const GRAVITY = 520;
+  const MAX_MARBLES = 24;
+  const PIT_TOP = 586, PIT_N = 5, PIT_W = LW / PIT_N, CAPTURE_Y = 616;
+  const SUBSTEPS = 4;
+  const LAYOUTS = {
+    classic: ['add', 'mul', 'rel', 'mul', 'add'],
+    greedy: ['mul', 'add', 'rel', 'add', 'mul'],
+    edges: ['rel', 'mul', 'add', 'mul', 'rel'],
+  };
+
+  const u32 = (r, g, b) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+  const GRID_COL = new Uint32Array(PAL.map(c => u32(...c)));
+  const RIM = PAL.map(c => u32(...c.map(v => Math.round(v * 0.3))));
+  const CORE = PAL.map(c => u32(...c.map(v => Math.round(v + (255 - v) * 0.65))));
+  const fmt = n => n.toLocaleString();
+
+  // ---------- Lane geometry (shared by all lanes, lane-local coords) ----------
+  const PEG_R = 2.5;
+  const pegs = [];
+  function pegRows(y0, rows, dy, phase) {
+    for (let r = 0; r < rows; r++) {
+      const y = y0 + r * dy, odd = (r + phase) % 2 === 1;
+      for (let x = odd ? 11 : 22; x < LW - 4; x += 22) pegs.push({ x, y });
+    }
+  }
+  const caps = [];
+  function cap(ax, ay, bx, by, r = 3, kind = 'block') {
+    const c = { ax, ay, bx, by, r, kind };
+    caps.push(c);
+    return c;
+  }
+  cap(4, 62, 36, 92, 2, 'rail');        // funnel
+  cap(106, 62, 74, 92, 2, 'rail');
+  pegRows(112, 4, 20, 0);
+  cap(8, 198, 42, 214);                 // deflectors
+  cap(102, 222, 68, 238);
+  cap(48, 252, 62, 252);
+  const spinner = cap(0, 0, 0, 0, 3, 'spinner');
+  Object.assign(spinner, { cx: 55, cy: 306, len: 64, w: 2.2, ang: 0 });
+  pegRows(356, 5, 20, 1);
+  cap(14, 462, 38, 476);
+  cap(96, 462, 72, 476);
+  cap(45, 494, 65, 494);
+  pegRows(518, 3, 20, 0);
+  for (let k = 1; k < PIT_N; k++) cap(k * PIT_W, PIT_TOP, k * PIT_W, H + 10, 1.5, 'divider');
+
+  function setSpinner() {
+    const hx = Math.cos(spinner.ang) * spinner.len / 2, hy = Math.sin(spinner.ang) * spinner.len / 2;
+    spinner.ax = spinner.cx - hx; spinner.ay = spinner.cy - hy;
+    spinner.bx = spinner.cx + hx; spinner.by = spinner.cy + hy;
+  }
+  setSpinner();
+
+  // Static geometry paths for drawing
+  const pegPath = new Path2D();
+  for (const p of pegs) { pegPath.moveTo(p.x + PEG_R, p.y); pegPath.arc(p.x, p.y, PEG_R, 0, Math.PI * 2); }
+  const capPaths = {};
+  for (const c of caps) {
+    if (c.kind === 'spinner') continue;
+    const key = c.kind + c.r;
+    const p = capPaths[key] || (capPaths[key] = { path: new Path2D(), r: c.r, kind: c.kind });
+    p.path.moveTo(c.ax, c.ay); p.path.lineTo(c.bx, c.by);
+  }
+
+  // ---------- Arena storage ----------
+  const bx = new Float32Array(CAP), by = new Float32Array(CAP);
+  const vx = new Float32Array(CAP), vy = new Float32Array(CAP);
+  const bc = new Uint8Array(CAP), bp = new Int8Array(CAP);
+  let count = 0;
+  const grid = new Uint8Array(G * G);
+  const counts = new Int32Array(4);
+
+  // ---------- Canvases ----------
+  const canvas = document.getElementById('stage');
+  canvas.width = W * S; canvas.height = H * S;
+  const ctx = canvas.getContext('2d');
+  const arenaCanvas = document.createElement('canvas');
+  arenaCanvas.width = arenaCanvas.height = G;
+  const actx = arenaCanvas.getContext('2d');
+  const aImg = actx.createImageData(G, G);
+  const fb = new Uint32Array(aImg.data.buffer);
+  const gridPix = new Uint32Array(G * G);
+
+  // ---------- UI ----------
+  const $ = id => document.getElementById(id);
+  const ui = { drop: $('drop'), simSpeed: $('simSpeed'), speed: $('speed'), power: $('power'), hp: $('hp'), layout: $('layout'), auto: $('auto') };
+  const settings = {};
+  function readSettings() {
+    settings.drop = +ui.drop.value;
+    settings.simSpeed = +ui.simSpeed.value;
+    settings.power = +ui.power.value;
+    settings.auto = ui.auto.checked;
+    $('dropOut').textContent = settings.drop.toFixed(1) + ' / s per lane';
+    $('speedOut').textContent = ui.speed.value + ' cells/s';
+    $('powerOut').textContent = settings.power;
+    $('hpOut').textContent = fmt(+ui.hp.value);
+  }
+  let speed = +ui.speed.value;
+
+  // ---------- Game state ----------
+  let turrets, lanes, marbles, floats, events, layout, time, over, maxHp, paused = false;
+
+  function log(text, team) {
+    events.unshift({ t: time, text, team });
+    if (events.length > 7) events.length = 7;
+    feedDirty = true;
+  }
+
+  function reset() {
+    readSettings();
+    counts.fill(0);
+    for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+      const c = y < G / 2 ? (x < G / 2 ? 2 : 3) : (x < G / 2 ? 0 : 1);
+      grid[y * G + x] = c;
+      gridPix[y * G + x] = GRID_COL[c];
+      counts[c]++;
+    }
+    count = 0;
+    maxHp = +ui.hp.value;
+    layout = LAYOUTS[ui.layout.value];
+    turrets = TURRET_POS.map(([x, y], c) => ({
+      c, x, y,
+      base: Math.atan2(G / 2 - y, G / 2 - x),
+      off: (Math.random() * 2 - 1) * SWEEP,
+      dir: Math.random() < 0.5 ? -1 : 1,
+      hp: maxHp, ammo: 0, acc: 0, pulse: 0, alive: true,
+    }));
+    lanes = LANE_TEAM.map(team => ({ team, collected: 0, acc: Math.random(), flash: new Float32Array(PIT_N), released: 0 }));
+    marbles = [];
+    floats = [];
+    events = [];
+    time = 0;
+    over = null;
+    log('Round started. All turrets at 0 ammo.', -1);
+    buildTeamRows();
+  }
+
+  // ---------- Drop lanes physics ----------
+  function collideCircle(m, px, py, pr, svx, svy, e) {
+    const dx = m.x - px, dy = m.y - py, rr = MARBLE_R + pr, d2 = dx * dx + dy * dy;
+    if (d2 >= rr * rr || d2 === 0) return;
+    const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+    m.x = px + nx * rr; m.y = py + ny * rr;
+    const rvx = m.vx - svx, rvy = m.vy - svy, vn = rvx * nx + rvy * ny;
+    if (vn < 0) {
+      const tx = -ny, ty = nx, vt = rvx * tx + rvy * ty;
+      const nvn = -vn * e, nvt = vt * 0.985;
+      m.vx = svx + nx * nvn + tx * nvt + (Math.random() - 0.5) * 6;   // small jitter so marbles never balance on a peg
+      m.vy = svy + ny * nvn + ty * nvt;
+    }
+  }
+
+  function collideCap(m, c, e) {
+    const abx = c.bx - c.ax, aby = c.by - c.ay, l2 = abx * abx + aby * aby;
+    let t = l2 ? ((m.x - c.ax) * abx + (m.y - c.ay) * aby) / l2 : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const px = c.ax + abx * t, py = c.ay + aby * t;
+    let svx = 0, svy = 0;
+    if (c.kind === 'spinner') { svx = -c.w * (py - c.cy); svy = c.w * (px - c.cx); }
+    collideCircle(m, px, py, c.r, svx, svy, e);
+  }
+
+  function floatText(lane, x, y, text, big = false) {
+    floats.push({ lane, x, y, text, life: 1, big });
+  }
+
+  function applyPit(li, pi) {
+    const L = lanes[li], type = layout[pi], t = turrets[L.team];
+    L.flash[pi] = 1;
+    const x = (pi + 0.5) * PIT_W, y = PIT_TOP - 6;
+    if (type === 'add') {
+      L.collected = Math.min(COLLECT_CAP, L.collected + 10);
+      floatText(li, x, y, '+10');
+    } else if (type === 'mul') {
+      L.collected = Math.min(COLLECT_CAP, L.collected * 2);
+      floatText(li, x, y, '×2');
+    } else if (L.collected > 0 && t.alive) {
+      t.ammo += L.collected;
+      t.pulse = 1;
+      floatText(li, LW / 2, y - 14, 'Release ' + fmt(L.collected), true);
+      if (L.collected >= 80) log(`${NAMES[L.team]} released ${fmt(L.collected)}`, L.team);
+      L.released += L.collected;
+      L.collected = 0;
+    } else {
+      floatText(li, x, y, 'Empty');
+    }
+  }
+
+  function stepLanes(dt) {
+    // spawn
+    for (let li = 0; li < LANES; li++) {
+      const L = lanes[li];
+      if (!turrets[L.team].alive || over) continue;
+      L.acc += settings.drop * dt;
+      while (L.acc >= 1) {
+        L.acc -= 1;
+        let n = 0;
+        for (const m of marbles) if (m.lane === li) n++;
+        if (n >= MAX_MARBLES) break;
+        marbles.push({ lane: li, x: 30 + Math.random() * 50, y: 66, vx: (Math.random() - 0.5) * 40, vy: 0, idle: 0 });
+      }
+      for (let k = 0; k < PIT_N; k++) L.flash[k] = Math.max(0, L.flash[k] - dt * 2.5);
+    }
+
+    const h = dt / SUBSTEPS;
+    for (let s = 0; s < SUBSTEPS; s++) {
+      spinner.ang += spinner.w * h;
+      setSpinner();
+      for (const m of marbles) {
+        m.vy += GRAVITY * h;
+        m.x += m.vx * h; m.y += m.vy * h;
+        if (m.x < MARBLE_R) { m.x = MARBLE_R; m.vx = Math.abs(m.vx) * 0.6; }
+        else if (m.x > LW - MARBLE_R) { m.x = LW - MARBLE_R; m.vx = -Math.abs(m.vx) * 0.6; }
+        for (const p of pegs) {
+          if (Math.abs(p.y - m.y) > 8 || Math.abs(p.x - m.x) > 8) continue;
+          collideCircle(m, p.x, p.y, PEG_R, 0, 0, 0.5);
+        }
+        for (const c of caps) collideCap(m, c, c.kind === 'divider' ? 0.3 : 0.55);
+        const sp2 = m.vx * m.vx + m.vy * m.vy;
+        if (sp2 > 700 * 700) { const k = 700 / Math.sqrt(sp2); m.vx *= k; m.vy *= k; }
+      }
+      // marble vs marble, same lane only
+      const D = MARBLE_R * 2;
+      for (let i = 0; i < marbles.length; i++) {
+        const a = marbles[i];
+        for (let j = i + 1; j < marbles.length; j++) {
+          const b = marbles[j];
+          if (a.lane !== b.lane) continue;
+          const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+          if (d2 >= D * D || d2 === 0) continue;
+          const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, pen = (D - d) / 2;
+          a.x -= nx * pen; a.y -= ny * pen; b.x += nx * pen; b.y += ny * pen;
+          const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+          if (rv < 0) {
+            const imp = -(1 + 0.6) * rv / 2;
+            a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny;
+          }
+        }
+      }
+    }
+
+    // capture, unstick
+    for (let i = marbles.length - 1; i >= 0; i--) {
+      const m = marbles[i];
+      if (m.y > CAPTURE_Y) {
+        const pi = Math.min(PIT_N - 1, Math.max(0, Math.floor(m.x / PIT_W)));
+        marbles.splice(i, 1);
+        applyPit(m.lane, pi);
+        continue;
+      }
+      if (m.vx * m.vx + m.vy * m.vy < 144) {
+        m.idle += dt;
+        if (m.idle > 1) { m.vx += (Math.random() - 0.5) * 140; m.vy -= 60; m.idle = 0; }
+      } else m.idle = 0;
+    }
+
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i];
+      f.life -= dt * (f.big ? 0.6 : 1.1);
+      f.y -= dt * 22;
+      if (f.life <= 0) floats.splice(i, 1);
+    }
+  }
+
+  // ---------- Arena ----------
+  function spawnBall(x, y, a, c) {
+    if (count >= CAP) return;
+    const i = count++;
+    bx[i] = x; by[i] = y;
+    vx[i] = Math.cos(a) * speed; vy[i] = Math.sin(a) * speed;
+    bc[i] = c; bp[i] = settings.power;
+  }
+
+  function stepTurrets(dt) {
+    for (const t of turrets) {
+      t.pulse = Math.max(0, t.pulse - dt * 1.5);
+      if (!t.alive) continue;
+      t.off += t.dir * ROT_SPEED * dt;
+      if (t.off > SWEEP) { t.off = SWEEP; t.dir = -1; }
+      else if (t.off < -SWEEP) { t.off = -SWEEP; t.dir = 1; }
+      if (t.ammo <= 0) { t.acc = 0; continue; }
+      t.acc += Math.max(BASE_RATE, t.ammo / DRAIN) * dt;
+      const n = Math.min(t.acc | 0, t.ammo);
+      t.acc -= n;
+      t.ammo -= n;
+      for (let k = 0; k < n; k++) {
+        const a = t.base + t.off + (Math.random() - 0.5) * SPREAD;
+        spawnBall(t.x + Math.cos(a) * (TURRET_R + 3), t.y + Math.sin(a) * (TURRET_R + 3), a, t.c);
+      }
+    }
+  }
+
+  function stepBalls(dt) {
+    const max = G - 1e-3, r2 = TURRET_R * TURRET_R;
+    for (let i = 0; i < count;) {
+      let x = bx[i] + vx[i] * dt, y = by[i] + vy[i] * dt;
+      if (x < 0) { x = Math.min(-x, max); vx[i] = Math.abs(vx[i]); }
+      else if (x > max) { x = Math.max(2 * max - x, 0); vx[i] = -Math.abs(vx[i]); }
+      if (y < 0) { y = Math.min(-y, max); vy[i] = Math.abs(vy[i]); }
+      else if (y > max) { y = Math.max(2 * max - y, 0); vy[i] = -Math.abs(vy[i]); }
+      bx[i] = x; by[i] = y;
+      const c = bc[i];
+      let dead = false;
+
+      for (let k = 0; k < 4; k++) {
+        const t = turrets[k];
+        if (!t.alive || t.c === c) continue;
+        const dx = x - t.x, dy = y - t.y;
+        if (dx * dx + dy * dy < r2) {
+          t.hp -= bp[i];
+          if (t.hp <= 0) {
+            t.hp = 0; t.alive = false; t.ammo = 0;
+            log(`${NAMES[t.c]} turret destroyed by ${NAMES[c]}`, c);
+          }
+          dead = true;
+          break;
+        }
+      }
+
+      if (!dead) {
+        const cx = x | 0, cy = y | 0, r = bp[i];
+        let painted = false;
+        const y0 = Math.max(0, cy - r), y1 = Math.min(G - 1, cy + r);
+        const x0 = Math.max(0, cx - r), x1 = Math.min(G - 1, cx + r);
+        const rr = r * r, col = GRID_COL[c];
+        for (let gy = y0; gy <= y1; gy++) {
+          const dy = gy - cy, row = gy * G;
+          for (let gx = x0; gx <= x1; gx++) {
+            const dx = gx - cx;
+            if (dx * dx + dy * dy > rr) continue;
+            const idx = row + gx, old = grid[idx];
+            if (old !== c) { grid[idx] = c; gridPix[idx] = col; counts[old]--; counts[c]++; painted = true; }
+          }
+        }
+        if (painted && --bp[i] <= 0) dead = true;
+      }
+
+      if (dead) {
+        const j = --count;
+        bx[i] = bx[j]; by[i] = by[j]; vx[i] = vx[j]; vy[i] = vy[j]; bc[i] = bc[j]; bp[i] = bp[j];
+        continue;
+      }
+      i++;
+    }
+  }
+
+  function checkWinner() {
+    if (over) {
+      if (settings.auto && time - over.at > 5) reset();
+      return;
+    }
+    const alive = turrets.filter(t => t.alive);
+    const owner = [0, 1, 2, 3].find(c => counts[c] === G * G);
+    let winner = null;
+    if (owner !== undefined) winner = owner;
+    else if (alive.length === 1) winner = alive[0].c;
+    else if (alive.length === 0) winner = -1;
+    if (winner !== null) {
+      over = { team: winner, at: time };
+      log(winner >= 0 ? `${NAMES[winner]} wins at ${clock(time)}` : 'No turrets left', winner);
+    }
+  }
+
+  function step(dt) {
+    time += dt;
+    stepLanes(dt);
+    stepTurrets(dt);
+    stepBalls(dt);
+    checkWinner();
+  }
+
+  // ---------- Rendering ----------
+  function drawLanes() {
+    for (let li = 0; li < LANES; li++) {
+      const L = lanes[li], team = L.team, t = turrets[team];
+      ctx.save();
+      ctx.translate(li * LW, 0);
+      ctx.beginPath(); ctx.rect(0, 0, LW, H); ctx.clip();
+
+      ctx.fillStyle = CSSA(team, 0.07);
+      ctx.fillRect(0, 0, LW, H);
+
+      // header
+      ctx.fillStyle = CSSA(team, 0.18);
+      ctx.fillRect(0, 0, LW, 54);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#c9cede';
+      ctx.font = '600 8px "Chakra Petch", "Segoe UI", sans-serif';
+      ctx.fillText(NAMES[team].toUpperCase() + ' HOLDS', LW / 2, 16);
+      ctx.fillStyle = CSS[team];
+      ctx.font = '700 20px "IBM Plex Mono", Consolas, monospace';
+      ctx.fillText(fmt(L.collected), LW / 2, 42);
+
+      // pits
+      for (let k = 0; k < PIT_N; k++) {
+        const type = layout[k], x = k * PIT_W;
+        ctx.fillStyle = type === 'rel' ? CSSA(team, 0.32) : type === 'mul' ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.035)';
+        ctx.fillRect(x, PIT_TOP, PIT_W, H - PIT_TOP);
+        if (L.flash[k] > 0) {
+          ctx.fillStyle = `rgba(255,255,255,${L.flash[k] * 0.45})`;
+          ctx.fillRect(x, PIT_TOP, PIT_W, H - PIT_TOP);
+        }
+        ctx.fillStyle = type === 'rel' ? '#fff' : '#d6dae6';
+        if (type === 'rel') {
+          ctx.save();
+          ctx.translate(x + PIT_W / 2, PIT_TOP + 29);
+          ctx.rotate(-Math.PI / 2);
+          ctx.font = '700 7.5px "Chakra Petch", "Segoe UI", sans-serif';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('RELEASE', 0, 0);
+          ctx.restore();
+        } else {
+          ctx.font = '700 9.5px "IBM Plex Mono", Consolas, monospace';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(type === 'mul' ? '×2' : '+10', x + PIT_W / 2, PIT_TOP + 29);
+        }
+        ctx.textBaseline = 'alphabetic';
+      }
+
+      // static geometry
+      ctx.lineCap = 'round';
+      for (const key in capPaths) {
+        const p = capPaths[key];
+        ctx.strokeStyle = p.kind === 'divider' ? '#4a5164' : p.kind === 'rail' ? '#545c71' : '#9aa1b5';
+        ctx.lineWidth = p.r * 2;
+        ctx.stroke(p.path);
+      }
+      ctx.fillStyle = '#c8cddb';
+      ctx.fill(pegPath);
+
+      // spinner
+      ctx.strokeStyle = CSS[team];
+      ctx.lineWidth = spinner.r * 2;
+      ctx.beginPath(); ctx.moveTo(spinner.ax, spinner.ay); ctx.lineTo(spinner.bx, spinner.by); ctx.stroke();
+      ctx.fillStyle = '#0c0e13';
+      ctx.beginPath(); ctx.arc(spinner.cx, spinner.cy, 2, 0, Math.PI * 2); ctx.fill();
+
+      // marbles
+      for (const m of marbles) {
+        if (m.lane !== li) continue;
+        ctx.beginPath(); ctx.arc(m.x, m.y, MARBLE_R, 0, Math.PI * 2);
+        ctx.fillStyle = CSS[team]; ctx.fill();
+        ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(m.x - 1.3, m.y - 1.3, 1.2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fill();
+      }
+
+      // floating texts
+      for (const f of floats) {
+        if (f.lane !== li) continue;
+        ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.4));
+        ctx.font = f.big ? '700 10px "IBM Plex Mono", Consolas, monospace' : '700 8px "IBM Plex Mono", Consolas, monospace';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+        ctx.strokeText(f.text, f.x, f.y);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(f.text, f.x, f.y);
+        ctx.globalAlpha = 1;
+      }
+
+      if (!t.alive) {
+        ctx.fillStyle = 'rgba(12,14,19,0.72)';
+        ctx.fillRect(0, 0, LW, H);
+        ctx.fillStyle = '#8b91a4';
+        ctx.font = '700 10px "Chakra Petch", "Segoe UI", sans-serif';
+        ctx.fillText('ELIMINATED', LW / 2, H / 2);
+      }
+      ctx.restore();
+
+      // lane divider
+      if (li > 0) { ctx.fillStyle = '#262b39'; ctx.fillRect(li * LW - 0.5, 0, 1, H); }
+    }
+  }
+
+  function drawArena() {
+    fb.set(gridPix);
+    const lim = G - 5;
+    for (let i = 0; i < count; i++) {
+      let sx = (bx[i] | 0) - 2, sy = (by[i] | 0) - 2;
+      if (sx < 0) sx = 0; else if (sx > lim) sx = lim;
+      if (sy < 0) sy = 0; else if (sy > lim) sy = lim;
+      const rim = RIM[bc[i]], core = CORE[bc[i]];
+      let p = sy * G + sx;
+      fb[p + 1] = rim; fb[p + 2] = rim; fb[p + 3] = rim;
+      for (let r = 0; r < 3; r++) {
+        p += G;
+        fb[p] = rim; fb[p + 1] = core; fb[p + 2] = core; fb[p + 3] = core; fb[p + 4] = rim;
+      }
+      p += G;
+      fb[p + 1] = rim; fb[p + 2] = rim; fb[p + 3] = rim;
+    }
+    actx.putImageData(aImg, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(arenaCanvas, AX, 0, G, G);
+    ctx.imageSmoothingEnabled = true;
+
+    for (const t of turrets) {
+      const x = AX + t.x, y = t.y;
+      if (t.pulse > 0) {
+        ctx.beginPath();
+        ctx.arc(x, y, TURRET_R + 6 + (1 - t.pulse) * 26, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255,255,255,${t.pulse * 0.8})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      if (!t.alive) continue;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath(); ctx.arc(0, 0, TURRET_R + 6, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.beginPath(); ctx.arc(0, 0, TURRET_R + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * t.hp / maxHp); ctx.stroke();
+      ctx.rotate(t.base + t.off);
+      ctx.fillStyle = '#111';
+      ctx.fillRect(0, -3.5, TURRET_R + 8, 7);
+      ctx.beginPath(); ctx.arc(0, 0, TURRET_R, 0, Math.PI * 2);
+      ctx.fillStyle = CSS[t.c]; ctx.fill();
+      ctx.strokeStyle = '#111'; ctx.stroke();
+      ctx.restore();
+
+      ctx.font = '600 11px "IBM Plex Mono", Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+      ctx.fillStyle = t.ammo > 0 ? '#fff' : '#b9bfcf';
+      const label = t.ammo > 0 ? fmt(t.ammo) : 'no ammo';
+      ctx.strokeText(label, x, y + TURRET_R + 22);
+      ctx.fillText(label, x, y + TURRET_R + 22);
+    }
+
+    if (over) {
+      ctx.fillStyle = 'rgba(12,14,19,0.78)';
+      ctx.fillRect(AX, G / 2 - 46, G, 92);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = over.team >= 0 ? CSS[over.team] : '#e7e9ef';
+      ctx.font = '700 36px "Chakra Petch", "Segoe UI", sans-serif';
+      ctx.fillText(over.team >= 0 ? `${NAMES[over.team].toUpperCase()} WINS` : 'NO WINNER', AX + G / 2, G / 2 + 4);
+      ctx.fillStyle = '#c9cede';
+      ctx.font = '500 13px "IBM Plex Sans", system-ui, sans-serif';
+      const sub = `Round time ${clock(over.at)}` + (settings.auto ? `  ·  next round in ${Math.max(0, Math.ceil(5 - (time - over.at)))} s` : '');
+      ctx.fillText(sub, AX + G / 2, G / 2 + 28);
+    }
+  }
+
+  function render() {
+    ctx.setTransform(S, 0, 0, S, 0, 0);
+    ctx.fillStyle = '#0c0e13';
+    ctx.fillRect(0, 0, W, H);
+    drawLanes();
+    drawArena();
+    // feed arrow between lanes and arena
+    ctx.fillStyle = '#3a4155';
+    ctx.beginPath(); ctx.moveTo(PW + 6, H / 2 - 7); ctx.lineTo(PW + 14, H / 2); ctx.lineTo(PW + 6, H / 2 + 7); ctx.fill();
+  }
+
+  // ---------- Panel ----------
+  const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const teamRows = [];
+  function buildTeamRows() {
+    const box = $('teams');
+    box.textContent = '';
+    teamRows.length = 0;
+    for (const team of LANE_TEAM) {
+      const row = document.createElement('div');
+      row.className = 'team';
+      row.innerHTML = `<span class="sw" style="background:${CSS[team]}"></span><span>${NAMES[team]}</span>` +
+        `<span class="bar"><i style="background:${CSS[team]}"></i></span><span class="pct"></span><span class="tinfo"></span>`;
+      box.appendChild(row);
+      teamRows.push({ team, bar: row.querySelector('i'), pct: row.querySelector('.pct'), info: row.querySelector('.tinfo') });
+    }
+  }
+
+  let feedDirty = true;
+  function renderFeed() {
+    const ul = $('feed');
+    ul.textContent = '';
+    for (const e of events) {
+      const li = document.createElement('li');
+      const tm = document.createElement('time'); tm.textContent = clock(e.t);
+      const dot = document.createElement('span'); dot.className = 'dot';
+      if (e.team >= 0) dot.style.background = CSS[e.team];
+      const tx = document.createElement('span'); tx.textContent = e.text;
+      li.append(tm, dot, tx);
+      ul.appendChild(li);
+    }
+    feedDirty = false;
+  }
+
+  let frames = 0, simMs = 0, drawMs = 0, lastUi = performance.now();
+  function updatePanel(now) {
+    const fps = frames * 1000 / (now - lastUi);
+    frames = 0; lastUi = now;
+    $('mBalls').textContent = fmt(count);
+    $('mFps').textContent = Math.round(fps);
+    $('mSim').textContent = simMs.toFixed(1);
+    $('mDraw').textContent = drawMs.toFixed(1);
+    $('clock').textContent = clock(over ? over.at : time);
+    const lanesByTeam = {};
+    for (const L of lanes) lanesByTeam[L.team] = L;
+    for (const r of teamRows) {
+      const t = turrets[r.team], L = lanesByTeam[r.team];
+      const p = counts[r.team] / (G * G) * 100;
+      r.bar.style.width = p + '%';
+      r.pct.textContent = p.toFixed(1) + '%';
+      r.info.textContent = t.alive ? `HP ${fmt(t.hp)} · ammo ${fmt(t.ammo)} · held ${fmt(L.collected)}` : 'Turret destroyed';
+      r.info.classList.toggle('dead', !t.alive);
+    }
+    let status;
+    if (paused) status = 'Paused';
+    else if (over) status = over.team >= 0 ? `${NAMES[over.team]} wins` : 'No winner';
+    else if (count >= CAP) status = `Ball cap reached (${fmt(CAP)})`;
+    else {
+      const lead = [0, 1, 2, 3].reduce((a, b) => counts[b] > counts[a] ? b : a, 0);
+      status = time < 3 ? 'Round started' : `${NAMES[lead]} leads with ${(counts[lead] / (G * G) * 100).toFixed(1)}%`;
+    }
+    $('statusText').textContent = status;
+    if (feedDirty) renderFeed();
+  }
+
+  // ---------- Loop ----------
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 1 / 30);
+    last = now;
+    const t0 = performance.now();
+    if (!paused) for (let k = 0; k < settings.simSpeed; k++) step(dt);
+    const t1 = performance.now();
+    render();
+    const t2 = performance.now();
+    simMs += ((t1 - t0) - simMs) * 0.1;
+    drawMs += ((t2 - t1) - drawMs) * 0.1;
+    frames++;
+    if (now - lastUi > 300) updatePanel(now);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Controls ----------
+  ['drop', 'power', 'hp'].forEach(k => ui[k].addEventListener('input', readSettings));
+  ui.simSpeed.addEventListener('change', readSettings);
+  ui.auto.addEventListener('change', readSettings);
+  ui.speed.addEventListener('input', () => {
+    const next = +ui.speed.value, k = next / speed;
+    for (let i = 0; i < count; i++) { vx[i] *= k; vy[i] *= k; }
+    speed = next;
+    readSettings();
+  });
+  ui.layout.addEventListener('change', reset);
+  $('btnReset').addEventListener('click', reset);
+  $('btnPause').addEventListener('click', e => {
+    paused = !paused;
+    e.currentTarget.textContent = paused ? 'Resume' : 'Pause';
+  });
+
+  reset();
+  requestAnimationFrame(frame);
+})();
+</script>

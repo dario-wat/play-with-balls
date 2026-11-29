@@ -1,0 +1,1999 @@
+<title>Territory Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: simulation menu on the left, stage in the middle, instrument panel on the right.
+   Panel drops under the stage on mid widths; the menu becomes a dropdown on phones.
+   Single dark look by choice so the team colors carry all the saturation. */
+:root {
+  --bg: #0c0e13;
+  --panel: #141720;
+  --line: #262b39;
+  --fg: #e7e9ef;
+  --muted: #8b91a4;
+  --accent: #fcba03;
+  --display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 14px; line-height: 1.45; }
+
+.app {
+  box-sizing: border-box;
+  min-height: 100%;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 290px;
+  gap: 16px;
+  padding-block: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  align-items: start;
+}
+
+.menu { display: flex; flex-direction: column; gap: 14px; position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); }
+.brand { font-family: var(--display); font-weight: 700; font-size: 20px; letter-spacing: 0.02em; }
+.brand small { display: block; font-family: var(--body); font-weight: 400; font-size: 12px; color: var(--muted); letter-spacing: 0; }
+.group h2 { margin: 0 0 4px; font-family: var(--display); font-weight: 600; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+.group { display: flex; flex-direction: column; gap: 1px; }
+.group button {
+  text-align: left; font: inherit; font-size: 13px; color: var(--fg); background: transparent;
+  border: 0; border-left: 2px solid transparent; padding: 4px 8px; cursor: pointer; border-radius: 0 3px 3px 0;
+}
+.group button:hover { background: var(--panel); }
+.group button[aria-current="true"] { border-left-color: var(--accent); background: var(--panel); color: var(--accent); font-weight: 600; }
+.menu-select { display: none; width: 100%; }
+
+.main { min-width: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+#stage {
+  display: block;
+  --ar: 1;
+  width: min(100%, calc((100dvh - 34px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * var(--ar)));
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--bg);
+}
+
+.panel { min-width: 0; display: flex; flex-direction: column; gap: 15px; }
+.panel h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: 0.01em; text-wrap: balance; }
+.blurb { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; max-width: 65ch; }
+.panel h2 { margin: 0 0 8px; font-family: var(--display); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+
+.meters { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.meter { background: var(--panel); padding: 6px 10px; }
+.meter b { display: block; font-family: var(--mono); font-weight: 600; font-size: 18px; font-variant-numeric: tabular-nums; }
+.meter span { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.meter.hot b { color: var(--accent); }
+
+.status { display: flex; justify-content: space-between; gap: 8px; font-family: var(--display); font-weight: 600; }
+#statusText { color: var(--accent); min-width: 0; }
+#clock { font-family: var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.teams { display: flex; flex-direction: column; gap: 9px; }
+.team { display: grid; grid-template-columns: 12px 58px minmax(0, 1fr) 50px; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.sw { width: 12px; height: 12px; border-radius: 50%; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; }
+.pct { font-family: var(--mono); text-align: right; }
+.tinfo { grid-column: 2 / -1; font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: -6px; }
+.team.dead > span:nth-child(2), .team.dead .tinfo { text-decoration: line-through; opacity: 0.55; }
+.lines { margin: 0; padding: 0; list-style: none; font-family: var(--mono); font-size: 11.5px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+.lines:empty { display: none; }
+
+.feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; min-height: 6em; }
+.feed li { display: grid; grid-template-columns: 38px 8px minmax(0, 1fr); gap: 8px; align-items: center; }
+.feed time { font-family: var(--mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.feed .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+button.btn, select {
+  font: inherit; font-size: 13px; color: var(--fg); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 3px; padding: 7px 12px; cursor: pointer;
+}
+button.btn:hover, select:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); color: #17130a; border-color: var(--accent); font-weight: 600; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-direction: column; gap: 10px; }
+.ctl label { display: block; font-size: 12.5px; margin-bottom: 4px; }
+.ctl select { width: 100%; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.check input { accent-color: var(--accent); margin: 0; }
+
+@media (max-width: 1180px) {
+  .app { grid-template-columns: 190px minmax(0, 1fr); }
+  .panel { grid-column: 2; }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; }
+  .panel { grid-column: auto; }
+  .menu { position: static; }
+  .group { display: none; }
+  .menu-select { display: block; }
+  #stage { width: 100%; }
+}
+</style>
+
+<div class="app">
+  <nav class="menu" id="menu" aria-label="Simulations">
+    <div class="brand">Territory Lab<small>16 territory simulations</small></div>
+    <select id="menuSelect" class="menu-select" aria-label="Choose a simulation"></select>
+  </nav>
+
+  <main class="main">
+    <canvas id="stage" aria-label="Simulation"></canvas>
+  </main>
+
+  <aside class="panel">
+    <div>
+      <h1 id="simName">Loading</h1>
+      <p class="blurb" id="simBlurb"></p>
+    </div>
+    <div class="meters">
+      <div class="meter hot"><b id="mAgents">0</b><span id="mAgentsLabel">Agents</span></div>
+      <div class="meter"><b id="mFps">0</b><span>FPS</span></div>
+      <div class="meter"><b id="mSim">0.0</b><span>Sim ms / frame</span></div>
+      <div class="meter"><b id="mDraw">0.0</b><span>Draw ms / frame</span></div>
+    </div>
+    <div class="status"><span id="statusText" aria-live="polite"></span><span id="clock">0:00</span></div>
+    <section>
+      <h2>Teams</h2>
+      <div class="teams" id="teams"></div>
+    </section>
+    <ul class="lines" id="lines"></ul>
+    <section>
+      <h2>Events</h2>
+      <ul class="feed" id="feed"></ul>
+    </section>
+    <div class="buttons">
+      <button class="btn primary" id="btnPause">Pause</button>
+      <button class="btn" id="btnReset">Restart</button>
+    </div>
+    <section class="controls">
+      <h2>Settings</h2>
+      <div class="ctl"><label for="speed">Simulation speed</label>
+        <select id="speed">
+          <option value="1" selected>1× real time</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+          <option value="8">8×</option>
+        </select>
+      </div>
+      <div id="simOptions" class="controls"></div>
+      <label class="check"><input id="auto" type="checkbox" checked> Start a new round 4 s after a win</label>
+    </section>
+  </aside>
+</div>
+
+<script>
+// =====================================================================
+// Shared engine
+// =====================================================================
+const S = 2, TAU = Math.PI * 2, rnd = Math.random;
+// 0-3 teams, 4 purple (extra species), 5 neutral, 6 wall
+const PAL = [[15, 78, 252], [2, 189, 33], [242, 24, 53], [252, 186, 3], [156, 72, 232], [44, 48, 60], [20, 23, 31]];
+const NAMES = ['Blue', 'Green', 'Red', 'Yellow', 'Purple', 'Neutral', 'Wall'];
+const NEUTRAL = 5, WALL = 6;
+const LANE_TEAMS = [2, 3, 0, 1];                 // left-to-right: Red, Yellow, Blue, Green (matches arena reading order)
+const CORNERS = [[64, 576], [576, 576], [64, 64], [576, 64]];
+const u32 = (r, g, b) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+const COL32 = new Uint32Array(PAL.map(c => u32(...c)));
+const DARK32 = new Uint32Array(PAL.map(c => u32(...c.map(v => Math.round(v * 0.4)))));
+const RIM32 = PAL.map(c => u32(...c.map(v => Math.round(v * 0.3))));
+const CORE32 = PAL.map(c => u32(...c.map(v => Math.round(v + (255 - v) * 0.65))));
+const CSS = PAL.map(c => `rgb(${c})`);
+const CSSA = (c, a) => `rgba(${PAL[c]},${a})`;
+const LIGHT = PAL.map(c => `rgb(${c.map(v => Math.round(v + (255 - v) * 0.5))})`);
+const fmt = n => Math.floor(n).toLocaleString();
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const wrapAngle = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const MONO = '"IBM Plex Mono", Consolas, monospace', DISP = '"Chakra Petch", "Segoe UI", sans-serif', BODY = '"IBM Plex Sans", system-ui, sans-serif';
+const SWEEP = Math.PI / 4, ROT = 40 * Math.PI / 180, SPREAD = 30 * Math.PI / 180;
+let logEvent = () => {};
+const SIMS = [];
+const defineSim = s => SIMS.push(s);
+
+// ---------- Grid of owned cells with its own pixel buffer ----------
+class Grid {
+  constructor(gw, gh) {
+    this.gw = gw; this.gh = gh; this.n = gw * gh; this.valid = this.n;
+    this.cells = new Uint8Array(this.n);
+    this.pix = new Uint32Array(this.n);
+    this.counts = new Int32Array(8);
+    this.cv = document.createElement('canvas');
+    this.cv.width = gw; this.cv.height = gh;
+    this.cx = this.cv.getContext('2d');
+    this.img = this.cx.createImageData(gw, gh);
+    this.fb = new Uint32Array(this.img.data.buffer);
+  }
+  fill(fn) {
+    this.counts.fill(0);
+    for (let y = 0, i = 0; y < this.gh; y++) for (let x = 0; x < this.gw; x++, i++) {
+      const c = fn(x, y);
+      this.cells[i] = c; this.pix[i] = COL32[c]; this.counts[c]++;
+    }
+  }
+  quadrants() {
+    const hw = this.gw / 2, hh = this.gh / 2;
+    this.fill((x, y) => y < hh ? (x < hw ? 2 : 3) : (x < hw ? 0 : 1));
+  }
+  set(i, c) {
+    const o = this.cells[i];
+    if (o === c) return false;
+    this.cells[i] = c; this.pix[i] = COL32[c]; this.counts[o]--; this.counts[c]++;
+    return true;
+  }
+  pct(c) { return this.counts[c] / this.valid * 100; }
+  blit(ctx, x, y, w, h, stamp) {
+    this.fb.set(this.pix);
+    if (stamp) stamp(this.fb);
+    this.cx.putImageData(this.img, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(this.cv, x, y, w, h);
+    ctx.imageSmoothingEnabled = true;
+  }
+}
+
+// ---------- Floating text ----------
+class Floats {
+  constructor() { this.list = []; }
+  add(x, y, text, big = false) { this.list.push({ x, y, text, big, life: 1 }); }
+  step(dt) {
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const f = this.list[i];
+      f.life -= dt * (f.big ? 0.6 : 1.1); f.y -= dt * 22;
+      if (f.life <= 0) this.list.splice(i, 1);
+    }
+  }
+  draw(ctx) {
+    ctx.textAlign = 'center';
+    for (const f of this.list) {
+      ctx.globalAlpha = clamp(f.life * 1.4, 0, 1);
+      ctx.font = `700 ${f.big ? 10 : 8}px ${MONO}`;
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+      ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = '#fff'; ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ---------- Turret drawing ----------
+function drawTurret(ctx, t, ox, oy) {
+  const x = ox + t.x, y = oy + t.y, r = t.r;
+  if (t.pulse > 0) {
+    ctx.beginPath(); ctx.arc(x, y, r + 6 + (1 - t.pulse) * 26, 0, TAU);
+    ctx.strokeStyle = `rgba(255,255,255,${t.pulse * 0.8})`; ctx.lineWidth = 2; ctx.stroke();
+  }
+  if (!t.alive) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.stroke();
+    return;
+  }
+  if (t.shield > 0) {
+    ctx.beginPath(); ctx.arc(x, y, r + 11, 0, TAU);
+    ctx.strokeStyle = 'rgba(140,220,255,0.9)'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath(); ctx.arc(x, y, r + 6, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+  ctx.beginPath(); ctx.arc(x, y, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0, t.hp) / t.maxHp); ctx.stroke();
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(t.base + t.off);
+  ctx.fillStyle = '#111';
+  for (let b = 0; b < t.barrels; b++) {
+    ctx.save(); ctx.rotate((b - (t.barrels - 1) / 2) * 0.22); ctx.fillRect(0, -3, r + 8, 6); ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU);
+  ctx.fillStyle = CSS[t.c]; ctx.fill();
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.restore();
+  const label = t.infinite ? t.label : (t.ammo >= 1 ? fmt(t.ammo) : 'no ammo');
+  if (label) {
+    ctx.font = `600 11px ${MONO}`; ctx.textAlign = 'center';
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+    ctx.fillStyle = t.infinite || t.ammo >= 1 ? '#fff' : '#b9bfcf';
+    const ly = y + r + 22 > oy + 634 ? y - r - 14 : y + r + 22;
+    ctx.strokeText(label, x, ly); ctx.fillText(label, x, ly);
+  }
+}
+
+// ---------- Terrain tiles for the arena ----------
+const TOPEN = 0, TWALL = 1, MUD = 2, BOOST = 3, PORTAL = 4;
+class Terrain {
+  constructor() {
+    this.tiles = new Uint8Array(1600);
+    this.portalMap = new Map();
+    this.generate();
+  }
+  at(x, y) { return this.tiles[((y | 0) >> 4) * 40 + ((x | 0) >> 4)]; }
+  set4(x, y, v) {
+    for (const [a, b] of [[x, y], [39 - x, y], [x, 39 - y], [39 - x, 39 - y]]) this.tiles[b * 40 + a] = v;
+  }
+  generate() {
+    const free = (x, y) => x >= 0 && y >= 0 && x < 20 && y < 20 && !(x < 8 && y < 8);
+    for (let k = 0; k < 4; k++) {
+      const x = 2 + (rnd() * 17 | 0), y = 2 + (rnd() * 17 | 0), horiz = rnd() < 0.5, len = 3 + (rnd() * 5 | 0);
+      for (let j = 0; j < len; j++) { const xx = x + (horiz ? j : 0), yy = y + (horiz ? 0 : j); if (free(xx, yy)) this.set4(xx, yy, TWALL); }
+    }
+    for (let k = 0; k < 2; k++) {
+      const cx = 3 + (rnd() * 15 | 0), cy = 3 + (rnd() * 15 | 0);
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++)
+        if (dx * dx + dy * dy <= 5 && free(cx + dx, cy + dy) && this.tiles[(cy + dy) * 40 + cx + dx] === TOPEN) this.set4(cx + dx, cy + dy, MUD);
+    }
+    for (let k = 0; k < 3; k++) {
+      const x = 2 + (rnd() * 15 | 0), y = 2 + (rnd() * 15 | 0), horiz = rnd() < 0.5;
+      for (let j = 0; j < 3; j++) { const xx = x + (horiz ? j : 0), yy = y + (horiz ? 0 : j); if (free(xx, yy) && this.tiles[yy * 40 + xx] === TOPEN) this.set4(xx, yy, BOOST); }
+    }
+    const px = 10 + (rnd() * 7 | 0), py = 10 + (rnd() * 7 | 0);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) this.set4(px + dx, py + dy, TOPEN);
+    this.set4(px, py, PORTAL);
+    const ctr = (x, y) => ({ x: x * 16 + 8, y: y * 16 + 8 });
+    const link = (ax, ay, bx2, by2) => { this.portalMap.set(ay * 40 + ax, ctr(bx2, by2)); this.portalMap.set(by2 * 40 + bx2, ctr(ax, ay)); };
+    link(px, py, 39 - px, 39 - py);
+    link(39 - px, py, px, 39 - py);
+  }
+  portalAt(x, y) {
+    const i = ((y | 0) >> 4) * 40 + ((x | 0) >> 4);
+    return this.tiles[i] === PORTAL ? this.portalMap.get(i) : null;
+  }
+  bake(grid) {
+    for (let ty = 0; ty < 40; ty++) for (let tx = 0; tx < 40; tx++) {
+      if (this.tiles[ty * 40 + tx] !== TWALL) continue;
+      for (let y = ty * 16; y < ty * 16 + 16; y++) for (let x = tx * 16; x < tx * 16 + 16; x++) {
+        const i = y * 640 + x, o = grid.cells[i];
+        grid.cells[i] = WALL; grid.pix[i] = COL32[WALL]; grid.counts[o]--; grid.counts[WALL]++;
+      }
+    }
+    grid.valid = grid.n - grid.counts[WALL];
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 640;
+    const c = cv.getContext('2d');
+    for (let ty = 0; ty < 40; ty++) for (let tx = 0; tx < 40; tx++) {
+      const t = this.tiles[ty * 40 + tx], x = tx * 16, y = ty * 16;
+      if (t === TWALL) {
+        c.strokeStyle = '#3a4155'; c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, 15, 15);
+      } else if (t === MUD) {
+        c.fillStyle = 'rgba(96,70,40,0.55)'; c.fillRect(x, y, 16, 16);
+        c.fillStyle = 'rgba(30,20,10,0.55)';
+        c.fillRect(x + 3, y + 4, 2, 2); c.fillRect(x + 10, y + 9, 2, 2); c.fillRect(x + 6, y + 12, 2, 2);
+      } else if (t === BOOST) {
+        c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(x, y, 16, 16);
+        c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1.5;
+        c.beginPath(); c.moveTo(x + 4, y + 4); c.lineTo(x + 8, y + 8); c.lineTo(x + 4, y + 12);
+        c.moveTo(x + 9, y + 4); c.lineTo(x + 13, y + 8); c.lineTo(x + 9, y + 12); c.stroke();
+      } else if (t === PORTAL) {
+        c.beginPath(); c.arc(x + 8, y + 8, 9, 0, TAU); c.fillStyle = 'rgba(12,14,19,0.85)'; c.fill();
+        c.lineWidth = 2.5; c.strokeStyle = '#e0c8ff'; c.stroke();
+        c.beginPath(); c.arc(x + 8, y + 8, 4.5, 0, TAU); c.strokeStyle = '#9c48e8'; c.stroke();
+      }
+    }
+    this.overlay = cv;
+  }
+}
+
+// ---------- Arena: 640x640 grid + ball swarm + turrets ----------
+class Arena {
+  constructor(o = {}) {
+    this.ox = o.ox || 0; this.oy = o.oy || 0;
+    this.g = new Grid(640, 640);
+    this.g.quadrants();
+    const cap = this.cap = o.cap || 250000;
+    this.bx = new Float32Array(cap); this.by = new Float32Array(cap);
+    this.vx = new Float32Array(cap); this.vy = new Float32Array(cap);
+    this.bc = new Uint8Array(cap); this.bp = new Int8Array(cap); this.cd = new Uint8Array(cap);
+    this.count = 0;
+    this.speed = o.speed || 150;
+    this.maxSpeed = this.speed * 3;
+    this.terrain = null; this.wells = null; this.wellMass = 0;
+    this.turrets = (o.pos || CORNERS).map(([x, y], c) => ({
+      c, x, y, r: o.r || 12,
+      base: Math.atan2(320 - y, 320 - x), off: (rnd() * 2 - 1) * SWEEP, dir: rnd() < 0.5 ? -1 : 1,
+      hp: o.hp || 2000, maxHp: o.hp || 2000, ammo: o.ammo || 0, acc: 0, alive: true, pulse: 0, shield: 0,
+      power: o.power || 4, rateMul: 1, barrels: 1, infinite: !!o.infinite, baseRate: o.baseRate || 30,
+      income: 0, freeAim: false, aim: 0, label: '',
+    }));
+  }
+  share(c) { return this.g.counts[c] / this.g.valid; }
+  spawn(x, y, a, c, power) {
+    if (this.count >= this.cap) return;
+    const i = this.count++;
+    this.bx[i] = x; this.by[i] = y;
+    this.vx[i] = Math.cos(a) * this.speed; this.vy[i] = Math.sin(a) * this.speed;
+    this.bc[i] = c; this.bp[i] = power; this.cd[i] = 0;
+  }
+  kill(t, by) {
+    if (!t.alive) return;
+    t.alive = false; t.hp = 0; t.ammo = 0;
+    logEvent(by >= 0 && by < 4 ? `${NAMES[t.c]} turret destroyed by ${NAMES[by]}` : `${NAMES[t.c]} turret destroyed`, by);
+  }
+  stepTurrets(dt) {
+    for (const t of this.turrets) {
+      t.pulse = Math.max(0, t.pulse - dt * 1.5);
+      if (t.shield > 0) t.shield = Math.max(0, t.shield - dt);
+      if (!t.alive) continue;
+      if (t.freeAim) {
+        const d = wrapAngle(t.aim - (t.base + t.off)), m = 2.5 * dt;
+        t.off += clamp(d, -m, m);
+      } else {
+        t.off += t.dir * ROT * dt;
+        if (t.off > SWEEP) { t.off = SWEEP; t.dir = -1; } else if (t.off < -SWEEP) { t.off = -SWEEP; t.dir = 1; }
+      }
+      let n;
+      if (t.infinite) {
+        t.acc += t.baseRate * t.rateMul * dt;
+        n = t.acc | 0; t.acc -= n;
+      } else {
+        t.ammo += t.income * dt;
+        if (t.ammo < 1) { t.acc = 0; continue; }
+        t.acc += Math.max(40, t.ammo / 2.5) * t.rateMul * dt;
+        n = Math.min(t.acc | 0, Math.floor(t.ammo));
+        t.acc -= n; t.ammo -= n;
+      }
+      const ang = t.base + t.off;
+      for (let k = 0; k < n; k++) for (let b = 0; b < t.barrels; b++) {
+        const a = ang + (rnd() - 0.5) * SPREAD + (b - (t.barrels - 1) / 2) * 0.22;
+        this.spawn(t.x + Math.cos(a) * (t.r + 3), t.y + Math.sin(a) * (t.r + 3), a, t.c, t.power);
+      }
+    }
+  }
+  stepBalls(dt) {
+    const { bx, by, vx, vy, bc, bp, cd } = this, g = this.g, cells = g.cells, pix = g.pix, counts = g.counts;
+    const T = this.turrets, ter = this.terrain, wells = this.wells, max = 640 - 1e-3;
+    const ms = this.maxSpeed, ms2 = ms * ms;
+    for (let i = 0; i < this.count;) {
+      const c = bc[i], ox = bx[i], oy = by[i];
+      let d = dt;
+      if (wells) {
+        let ax = 0, ay = 0;
+        for (let k = 0; k < wells.length; k++) {
+          const w = wells[k];
+          if (!w.alive || w.c === c) continue;
+          const dx = w.x - ox, dy = w.y - oy, r2 = dx * dx + dy * dy + 600, f = this.wellMass / (r2 * Math.sqrt(r2));
+          ax += dx * f; ay += dy * f;
+        }
+        vx[i] += ax * dt; vy[i] += ay * dt;
+        const s2 = vx[i] * vx[i] + vy[i] * vy[i];
+        if (s2 > ms2) { const k = ms / Math.sqrt(s2); vx[i] *= k; vy[i] *= k; }
+      }
+      if (ter) { const tt = ter.at(ox, oy); if (tt === MUD) d *= 0.4; else if (tt === BOOST) d *= 1.9; }
+      let x = ox + vx[i] * d, y = oy + vy[i] * d;
+      if (x < 0) { x = Math.min(-x, max); vx[i] = Math.abs(vx[i]); } else if (x > max) { x = Math.max(2 * max - x, 0); vx[i] = -Math.abs(vx[i]); }
+      if (y < 0) { y = Math.min(-y, max); vy[i] = Math.abs(vy[i]); } else if (y > max) { y = Math.max(2 * max - y, 0); vy[i] = -Math.abs(vy[i]); }
+      if (ter) {
+        if (ter.at(x, y) === TWALL) {
+          const hx = ter.at(x, oy) === TWALL, hy = ter.at(ox, y) === TWALL;
+          if (hx) { vx[i] = -vx[i]; x = ox; }
+          if (hy) { vy[i] = -vy[i]; y = oy; }
+          if (!hx && !hy) { vx[i] = -vx[i]; vy[i] = -vy[i]; x = ox; y = oy; }
+        }
+        if (cd[i] > 0) cd[i]--;
+        else {
+          const p = ter.portalAt(x, y);
+          if (p) { const s = Math.hypot(vx[i], vy[i]) || 1; x = p.x + vx[i] / s * 14; y = p.y + vy[i] / s * 14; cd[i] = 20; }
+        }
+      }
+      bx[i] = x; by[i] = y;
+      let dead = false;
+      for (let k = 0; k < T.length; k++) {
+        const t = T[k];
+        if (!t.alive || t.c === c) continue;
+        const dx = x - t.x, dy = y - t.y;
+        if (dx * dx + dy * dy < t.r * t.r) {
+          if (t.shield <= 0) { t.hp -= bp[i]; if (t.hp <= 0) this.kill(t, c); }
+          dead = true; break;
+        }
+      }
+      if (!dead) {
+        const cx = x | 0, cy = y | 0, r = bp[i], rr = r * r, col = COL32[c];
+        const y0 = Math.max(0, cy - r), y1 = Math.min(639, cy + r), x0 = Math.max(0, cx - r), x1 = Math.min(639, cx + r);
+        let painted = false;
+        for (let gy = y0; gy <= y1; gy++) {
+          const dy = gy - cy, row = gy * 640;
+          for (let gx = x0; gx <= x1; gx++) {
+            const dx = gx - cx;
+            if (dx * dx + dy * dy > rr) continue;
+            const idx = row + gx, old = cells[idx];
+            if (old === c || old === WALL) continue;
+            cells[idx] = c; pix[idx] = col; counts[old]--; counts[c]++; painted = true;
+          }
+        }
+        if (painted && --bp[i] <= 0) dead = true;
+      }
+      if (dead) {
+        const j = --this.count;
+        bx[i] = bx[j]; by[i] = by[j]; vx[i] = vx[j]; vy[i] = vy[j]; bc[i] = bc[j]; bp[i] = bp[j]; cd[i] = cd[j];
+        continue;
+      }
+      i++;
+    }
+  }
+  step(dt) { this.stepTurrets(dt); this.stepBalls(dt); }
+  render(ctx) {
+    const { bx, by, bc } = this, n = this.count, lim = 635;
+    this.g.blit(ctx, this.ox, this.oy, 640, 640, fb => {
+      for (let i = 0; i < n; i++) {
+        let sx = (bx[i] | 0) - 2, sy = (by[i] | 0) - 2;
+        if (sx < 0) sx = 0; else if (sx > lim) sx = lim;
+        if (sy < 0) sy = 0; else if (sy > lim) sy = lim;
+        const rim = RIM32[bc[i]], core = CORE32[bc[i]];
+        let p = sy * 640 + sx;
+        fb[p + 1] = rim; fb[p + 2] = rim; fb[p + 3] = rim;
+        for (let r = 0; r < 3; r++) { p += 640; fb[p] = rim; fb[p + 1] = core; fb[p + 2] = core; fb[p + 3] = core; fb[p + 4] = rim; }
+        p += 640; fb[p + 1] = rim; fb[p + 2] = rim; fb[p + 3] = rim;
+      }
+    });
+    if (this.terrain) ctx.drawImage(this.terrain.overlay, this.ox, this.oy, 640, 640);
+    for (const t of this.turrets) drawTurret(ctx, t, this.ox, this.oy);
+  }
+  winner() {
+    const alive = this.turrets.filter(t => t.alive);
+    if (alive.length === 1) return alive[0].c;
+    if (alive.length === 0) return -1;
+    for (let c = 0; c < 4; c++) if (this.g.counts[c] >= this.g.valid) return c;
+    return null;
+  }
+  teams(lineFn) {
+    return this.turrets.map(t => ({ c: t.c, pct: this.g.pct(t.c), dead: !t.alive, line: t.alive ? lineFn(t) : 'Turret destroyed' }));
+  }
+}
+
+// ---------- Marble board physics (pegs, segments, spinners, pits) ----------
+function collide(m, px, py, pr, svx, svy, e, B) {
+  const dx = m.x - px, dy = m.y - py, rr = B.R + pr, d2 = dx * dx + dy * dy;
+  if (d2 >= rr * rr || d2 === 0) return;
+  const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+  m.x = px + nx * rr; m.y = py + ny * rr;
+  const rvx = m.vx - svx, rvy = m.vy - svy, vn = rvx * nx + rvy * ny;
+  if (vn < 0) {
+    const tx = -ny, ty = nx, vt = rvx * tx + rvy * ty, nvn = -vn * e, nvt = vt * B.fric;
+    m.vx = svx + nx * nvn + tx * nvt + (rnd() - 0.5) * B.jitter;
+    m.vy = svy + ny * nvn + ty * nvt;
+  }
+}
+function collideSeg(m, c, e, B) {
+  const abx = c.bx - c.ax, aby = c.by - c.ay, l2 = abx * abx + aby * aby;
+  let t = l2 ? ((m.x - c.ax) * abx + (m.y - c.ay) * aby) / l2 : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const px = c.ax + abx * t, py = c.ay + aby * t;
+  let svx = 0, svy = 0;
+  if (c.kind === 'spinner') { svx = -c.w * (py - c.cy); svy = c.w * (px - c.cx); }
+  collide(m, px, py, c.r, svx, svy, e, B);
+}
+function spinner(cx, cy, len, w, r = 3) { const s = { kind: 'spinner', cx, cy, len, w, r, ang: rnd() * TAU, ax: 0, ay: 0, bx: 0, by: 0 }; setSpin(s); return s; }
+function setSpin(s) {
+  const hx = Math.cos(s.ang) * s.len / 2, hy = Math.sin(s.ang) * s.len / 2;
+  s.ax = s.cx - hx; s.ay = s.cy - hy; s.bx = s.cx + hx; s.by = s.cy + hy;
+}
+
+class Board {
+  constructor(o) {
+    Object.assign(this, {
+      x: 0, y: 0, w: 100, h: 640, pegs: [], caps: [], movers: [], pits: [], pitTop: 586, captureY: 616,
+      R: 4, pegR: 2.5, gravity: 520, fric: 0.985, jitter: 6, maxMarbles: 30, onPit: null, onExit: null, time: 0,
+    }, o);
+    for (let k = 1; k < this.pits.length; k++) this.caps.push({ ax: this.pits[k].x0, ay: this.pitTop, bx: this.pits[k].x0, by: this.h + 10, r: 1.5, kind: 'divider' });
+    this.marbles = [];
+    this.flash = new Float32Array(this.pits.length);
+    this.pegPath = new Path2D();
+    for (const p of this.pegs) { this.pegPath.moveTo(p.x + this.pegR, p.y); this.pegPath.arc(p.x, p.y, this.pegR, 0, TAU); }
+    this.capPaths = {};
+    for (const c of this.caps) {
+      if (c.kind === 'spinner') continue;
+      const key = c.kind + c.r;
+      const p = this.capPaths[key] || (this.capPaths[key] = { path: new Path2D(), r: c.r, kind: c.kind });
+      p.path.moveTo(c.ax, c.ay); p.path.lineTo(c.bx, c.by);
+    }
+  }
+  spawn(m) {
+    if (this.marbles.length >= this.maxMarbles) return false;
+    this.marbles.push(Object.assign({ vx: (rnd() - 0.5) * 30, vy: 0, idle: 0 }, m));
+    return true;
+  }
+  step(dt) {
+    const sub = 4, h = dt / sub, R = this.R, ms = this.marbles;
+    for (let k = 0; k < this.flash.length; k++) this.flash[k] = Math.max(0, this.flash[k] - dt * 2.5);
+    for (let s = 0; s < sub; s++) {
+      this.time += h;
+      for (const c of this.caps) if (c.kind === 'spinner') { c.ang += c.w * h; setSpin(c); }
+      for (const mv of this.movers) {
+        const ph = this.time * mv.f + mv.ph;
+        mv.x = mv.bx + Math.sin(ph) * mv.amp; mv.vx = Math.cos(ph) * mv.amp * mv.f;
+      }
+      for (const m of ms) {
+        m.vy += this.gravity * h;
+        m.x += m.vx * h; m.y += m.vy * h;
+        if (m.x < R) { m.x = R; m.vx = Math.abs(m.vx) * 0.6; } else if (m.x > this.w - R) { m.x = this.w - R; m.vx = -Math.abs(m.vx) * 0.6; }
+        if (m.y < R) { m.y = R; m.vy = Math.abs(m.vy); }
+        for (const p of this.pegs) {
+          if (Math.abs(p.y - m.y) > 8 || Math.abs(p.x - m.x) > 8) continue;
+          collide(m, p.x, p.y, this.pegR, 0, 0, 0.5, this);
+        }
+        for (const p of this.movers) {
+          if (Math.abs(p.y - m.y) > 9 || Math.abs(p.x - m.x) > 9) continue;
+          collide(m, p.x, p.y, this.pegR + 0.5, p.vx, 0, 0.55, this);
+        }
+        for (const c of this.caps) collideSeg(m, c, c.kind === 'divider' ? 0.3 : c.kind === 'ramp' ? 0.25 : 0.55, this);
+        const sp2 = m.vx * m.vx + m.vy * m.vy;
+        if (sp2 > 490000) { const k = 700 / Math.sqrt(sp2); m.vx *= k; m.vy *= k; }
+      }
+      const D = R * 2;
+      for (let i = 0; i < ms.length; i++) {
+        const a = ms[i];
+        for (let j = i + 1; j < ms.length; j++) {
+          const b = ms[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+          if (d2 >= D * D || d2 === 0) continue;
+          const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, pen = (D - d) / 2;
+          a.x -= nx * pen; a.y -= ny * pen; b.x += nx * pen; b.y += ny * pen;
+          const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+          if (rv < 0) { const imp = -1.6 * rv / 2; a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny; }
+        }
+      }
+    }
+    for (let i = ms.length - 1; i >= 0; i--) {
+      const m = ms[i];
+      if (m.y > this.captureY) {
+        ms.splice(i, 1);
+        if (this.pits.length) {
+          let k = this.pits.findIndex(p => m.x >= p.x0 && m.x < p.x1);
+          if (k < 0) k = m.x < this.pits[0].x0 ? 0 : this.pits.length - 1;
+          this.flash[k] = 1;
+          if (this.onPit) this.onPit(m, k);
+        } else if (this.onExit) this.onExit(m);
+        continue;
+      }
+      if (m.vx * m.vx + m.vy * m.vy < 144) {
+        m.idle += dt;
+        if (m.idle > 1) { m.vx += (rnd() - 0.5) * 140; m.vy -= 60; m.idle = 0; }
+      } else m.idle = 0;
+    }
+  }
+  draw(ctx, spinColor = '#d6dae6') {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    for (let k = 0; k < this.pits.length; k++) {
+      const p = this.pits[k], pw = p.x1 - p.x0;
+      ctx.fillStyle = p.fill || 'rgba(255,255,255,0.05)';
+      ctx.fillRect(p.x0, this.pitTop, pw, this.h - this.pitTop);
+      if (this.flash[k] > 0) { ctx.fillStyle = `rgba(255,255,255,${this.flash[k] * 0.45})`; ctx.fillRect(p.x0, this.pitTop, pw, this.h - this.pitTop); }
+      ctx.fillStyle = p.textColor || '#e3e6ee';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const cy = this.pitTop + (this.h - this.pitTop) / 2 + 2;
+      if (p.vertical) {
+        ctx.save(); ctx.translate(p.x0 + pw / 2, cy); ctx.rotate(-Math.PI / 2);
+        ctx.font = `700 7px ${DISP}`; ctx.fillText(p.label, 0, 0); ctx.restore();
+      } else {
+        ctx.font = `700 ${Math.min(10, pw * 0.42)}px ${MONO}`; ctx.fillText(p.label, p.x0 + pw / 2, cy);
+      }
+      ctx.textBaseline = 'alphabetic';
+    }
+    ctx.lineCap = 'round';
+    for (const key in this.capPaths) {
+      const p = this.capPaths[key];
+      ctx.strokeStyle = p.kind === 'divider' ? '#4a5164' : p.kind === 'rail' ? '#545c71' : p.kind === 'ramp' ? '#7d8599' : '#9aa1b5';
+      ctx.lineWidth = p.r * 2; ctx.stroke(p.path);
+    }
+    ctx.strokeStyle = spinColor;
+    for (const c of this.caps) if (c.kind === 'spinner') {
+      ctx.lineWidth = c.r * 2; ctx.beginPath(); ctx.moveTo(c.ax, c.ay); ctx.lineTo(c.bx, c.by); ctx.stroke();
+    }
+    ctx.fillStyle = '#c8cddb'; ctx.fill(this.pegPath);
+    ctx.fillStyle = '#e8c26a';
+    for (const p of this.movers) { ctx.beginPath(); ctx.arc(p.x, p.y, this.pegR + 0.5, 0, TAU); ctx.fill(); }
+    for (const m of this.marbles) {
+      ctx.beginPath(); ctx.arc(m.x, m.y, this.R, 0, TAU);
+      ctx.fillStyle = CSS[m.team]; ctx.fill();
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(m.x - this.R * 0.32, m.y - this.R * 0.32, this.R * 0.3, 0, TAU);
+      ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+// Narrow lane geometry used by the upgrade lanes
+function laneGeometry(w) {
+  const pegs = [], caps = [], sp = w / 5;
+  let r = 0;
+  for (let y = 100; y <= 548; y += 20, r++) {
+    if (y > 262 && y < 352) continue;
+    for (let x = r % 2 ? sp / 2 : sp; x < w - 3; x += sp) pegs.push({ x, y });
+  }
+  caps.push({ ax: 3, ay: 58, bx: w * 0.34, by: 84, r: 2, kind: 'rail' });
+  caps.push({ ax: w - 3, ay: 58, bx: w * 0.66, by: 84, r: 2, kind: 'rail' });
+  caps.push(spinner(w / 2, 306, w * 0.6, 2.2));
+  return { pegs, caps };
+}
+
+function laneBackdrop(ctx, x, w, team, dead) {
+  ctx.fillStyle = CSSA(team, 0.07); ctx.fillRect(x, 0, w, 640);
+  ctx.fillStyle = CSSA(team, 0.18); ctx.fillRect(x, 0, w, 50);
+  if (x > 0) { ctx.fillStyle = '#262b39'; ctx.fillRect(x - 0.5, 0, 1, 640); }
+}
+function deadOverlay(ctx, x, y, w, h) {
+  ctx.fillStyle = 'rgba(12,14,19,0.72)'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#8b91a4'; ctx.font = `700 10px ${DISP}`; ctx.textAlign = 'center';
+  ctx.fillText('ELIMINATED', x + w / 2, y + h / 2);
+}
+
+const G_VAR = 'Turret war variations', G_CELL = 'Cellular and growth', G_AGENT = 'Agent-based', G_PHYS = 'Physics and luck', G_STRAT = 'Strategy';
+
+// =====================================================================
+// 1. Bouncing Borders
+// =====================================================================
+defineSim({
+  id: 'bounce', name: 'Bouncing Borders', group: G_VAR, w: 640, h: 640, agentsLabel: 'Balls',
+  blurb: 'Each team has a few balls that live inside their own color. A ball that touches an enemy cell flips it and bounces back, so the borders push and wobble forever.',
+  options: [
+    { id: 'balls', label: 'Balls per team', value: '2', choices: [['1', '1'], ['2', '2'], ['4', '4'], ['8', '8']] },
+    { id: 'grid', label: 'Grid', value: '80', choices: [['40', '40 × 40 cells'], ['80', '80 × 80 cells'], ['160', '160 × 160 cells']] },
+  ],
+  create(o) {
+    const n = +o.grid, cs = 640 / n, g = new Grid(n, n), SP = 260;
+    g.quadrants();
+    const centers = [[160, 480], [480, 480], [160, 160], [480, 160]];
+    const balls = [];
+    for (let c = 0; c < 4; c++) for (let k = 0; k < +o.balls; k++) {
+      const a = rnd() * TAU;
+      balls.push({ c, x: centers[c][0] + (rnd() - 0.5) * 140, y: centers[c][1] + (rnd() - 0.5) * 140, vx: Math.cos(a) * SP, vy: Math.sin(a) * SP });
+    }
+    const cellAt = (x, y) => Math.min(n - 1, (y / cs) | 0) * n + Math.min(n - 1, (x / cs) | 0);
+    const br = Math.max(4, Math.min(9, cs * 0.45));
+    return {
+      step(dt) {
+        const sub = 4, h = dt / sub;
+        for (let s = 0; s < sub; s++) for (const b of balls) {
+          let nx = b.x + b.vx * h, ny = b.y + b.vy * h;
+          if (nx < br || nx > 640 - br) { b.vx = -b.vx; nx = b.x; }
+          if (ny < br || ny > 640 - br) { b.vy = -b.vy; ny = b.y; }
+          const ix = cellAt(nx, b.y);
+          if (g.cells[ix] !== b.c) { g.set(ix, b.c); b.vx = -b.vx; nx = b.x; }
+          const iy = cellAt(nx, ny);
+          if (g.cells[iy] !== b.c) { g.set(iy, b.c); b.vy = -b.vy; ny = b.y; }
+          b.x = nx; b.y = ny;
+        }
+      },
+      render(ctx) {
+        g.blit(ctx, 0, 0, 640, 640);
+        for (const b of balls) {
+          ctx.beginPath(); ctx.arc(b.x, b.y, br, 0, TAU);
+          ctx.fillStyle = LIGHT[b.c]; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.stroke();
+        }
+      },
+      stats() { return { agents: balls.length, teams: [2, 3, 0, 1].map(c => ({ c, pct: g.pct(c) })) }; },
+    };
+  },
+});
+
+// =====================================================================
+// 2. Fortune Wheels
+// =====================================================================
+defineSim({
+  id: 'wheel', name: 'Fortune Wheels', group: G_VAR, w: 960, h: 640, agentsLabel: 'Arena balls',
+  blurb: 'Turrets start empty. Each team spins a wheel: +50, ×2 and ×3 grow its held count, Release sends the count to the turret as ammo, Bankrupt wipes it, and Shield blocks damage for 6 seconds.',
+  create() {
+    const arena = new Arena({ ox: 320, hp: 3000, power: 4 });
+    const floats = new Floats();
+    const SEGS = [
+      { t: 'add', v: 50, label: '+50', fill: '#2a2f3d' }, { t: 'mul', v: 2, label: '×2', fill: '#3a4154' },
+      { t: 'rel', label: 'RELEASE' }, { t: 'add', v: 50, label: '+50', fill: '#2a2f3d' },
+      { t: 'mul', v: 3, label: '×3', fill: '#4a5269' }, { t: 'bank', label: 'BANKRUPT', fill: '#14161d' },
+      { t: 'mul', v: 2, label: '×2', fill: '#3a4154' }, { t: 'shield', label: 'SHIELD', fill: '#2f6f86' },
+    ];
+    const SEG = TAU / SEGS.length, CAP_HELD = 20000, WX = 100, WR = 62;
+    const wheels = LANE_TEAMS.map((team, k) => ({ team, k, cy: 80 + k * 160, ang: rnd() * TAU, w: 0, wait: 0.3 + rnd(), held: 100, last: '' }));
+    function result(wh) {
+      const t = arena.turrets[wh.team];
+      const rel = ((-Math.PI / 2 - wh.ang) % TAU + TAU) % TAU;
+      const s = SEGS[Math.floor(rel / SEG) % SEGS.length];
+      let txt = s.label;
+      if (s.t === 'add') wh.held = Math.min(CAP_HELD, wh.held + s.v);
+      else if (s.t === 'mul') wh.held = Math.min(CAP_HELD, wh.held * s.v);
+      else if (s.t === 'bank') { if (wh.held >= 200) logEvent(`${NAMES[wh.team]} went bankrupt and lost ${fmt(wh.held)}`, wh.team); wh.held = 0; }
+      else if (s.t === 'shield') { t.shield = 6; }
+      else if (s.t === 'rel') {
+        if (wh.held > 0) {
+          t.ammo += wh.held; t.pulse = 1; txt = 'Release ' + fmt(wh.held);
+          if (wh.held >= 200) logEvent(`${NAMES[wh.team]} released ${fmt(wh.held)}`, wh.team);
+          wh.held = 0;
+        } else txt = 'Empty';
+      }
+      wh.last = s.label;
+      floats.add(WX, wh.cy - WR - 10, txt, s.t === 'rel');
+    }
+    return {
+      step(dt) {
+        for (const wh of wheels) {
+          if (!arena.turrets[wh.team].alive) continue;
+          if (wh.wait > 0) { wh.wait -= dt; if (wh.wait <= 0) wh.w = 9 + rnd() * 8; }
+          else if (wh.w > 0) {
+            wh.ang += wh.w * dt; wh.w *= Math.exp(-1.4 * dt);
+            if (wh.w < 0.3) { wh.w = 0; wh.wait = 0.6; result(wh); }
+          }
+        }
+        floats.step(dt);
+        arena.step(dt);
+      },
+      render(ctx) {
+        for (const wh of wheels) {
+          const team = wh.team, cy = wh.cy, t = arena.turrets[team];
+          ctx.fillStyle = CSSA(team, 0.07); ctx.fillRect(0, cy - 80, 320, 160);
+          if (wh.k > 0) { ctx.fillStyle = '#262b39'; ctx.fillRect(0, cy - 80, 320, 1); }
+          for (let s = 0; s < SEGS.length; s++) {
+            const a0 = wh.ang + s * SEG;
+            ctx.beginPath(); ctx.moveTo(WX, cy); ctx.arc(WX, cy, WR, a0, a0 + SEG); ctx.closePath();
+            ctx.fillStyle = SEGS[s].t === 'rel' ? CSS[team] : SEGS[s].fill; ctx.fill();
+            ctx.strokeStyle = '#0c0e13'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.save(); ctx.translate(WX, cy); ctx.rotate(a0 + SEG / 2);
+            ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.font = `700 ${SEGS[s].label.length > 4 ? 6.5 : 9}px ${MONO}`;
+            ctx.fillText(SEGS[s].label, WR - 5, 3); ctx.restore();
+          }
+          ctx.beginPath(); ctx.arc(WX, cy, WR, 0, TAU); ctx.strokeStyle = '#0c0e13'; ctx.lineWidth = 3; ctx.stroke();
+          ctx.beginPath(); ctx.arc(WX, cy, 9, 0, TAU); ctx.fillStyle = CSS[team]; ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(WX - 7, cy - WR - 9); ctx.lineTo(WX + 7, cy - WR - 9); ctx.lineTo(WX, cy - WR + 4); ctx.closePath();
+          ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.textAlign = 'left';
+          ctx.fillStyle = CSS[team]; ctx.font = `600 10px ${DISP}`; ctx.fillText(NAMES[team].toUpperCase() + ' HOLDS', 190, cy - 22);
+          ctx.fillStyle = '#e7e9ef'; ctx.font = `700 24px ${MONO}`; ctx.fillText(fmt(wh.held), 190, cy + 6);
+          ctx.fillStyle = '#8b91a4'; ctx.font = `500 10px ${BODY}`;
+          ctx.fillText(wh.last ? 'Last: ' + wh.last : 'Spinning…', 190, cy + 24);
+          if (t.shield > 0) { ctx.fillStyle = '#8cdcff'; ctx.fillText(`Shield ${t.shield.toFixed(1)} s`, 190, cy + 40); }
+          if (!t.alive) deadOverlay(ctx, 0, cy - 80, 320, 160);
+        }
+        floats.draw(ctx);
+        arena.render(ctx);
+      },
+      stats() {
+        return {
+          agents: arena.count,
+          teams: LANE_TEAMS.map(c => {
+            const wh = wheels.find(w => w.team === c), t = arena.turrets[c];
+            return { c, pct: arena.g.pct(c), dead: !t.alive, line: t.alive ? `HP ${fmt(t.hp)} · ammo ${fmt(t.ammo)} · held ${fmt(wh.held)}` : 'Turret destroyed' };
+          }),
+        };
+      },
+      winner: () => arena.winner(),
+    };
+  },
+});
+
+// =====================================================================
+// 3. Upgrade Pits
+// =====================================================================
+defineSim({
+  id: 'upgrades', name: 'Upgrade Pits', group: G_VAR, w: 960, h: 640, agentsLabel: 'Arena balls',
+  blurb: 'Turrets fire forever, but slowly. Marbles that land in pits upgrade them: Multi adds a barrel (max 5), Fast raises fire rate (max ×4), Burst fires 200 balls at once, Power makes balls paint bigger (max 8), Shield blocks damage for 5 seconds.',
+  create() {
+    const arena = new Arena({ ox: 320, hp: 3000, infinite: true, baseRate: 14, power: 3 });
+    const floats = new Floats();
+    const LWU = 80, PW = 16;
+    const TYPES = [
+      { t: 'multi', label: 'MULTI' }, { t: 'rate', label: 'FAST' }, { t: 'burst', label: 'BURST' },
+      { t: 'power', label: 'POWER' }, { t: 'shield', label: 'SHIELD' },
+    ];
+    const lanes = LANE_TEAMS.map((team, li) => {
+      const geo = laneGeometry(LWU);
+      const b = new Board({
+        x: li * LWU, w: LWU, h: 640, pegs: geo.pegs, caps: geo.caps, maxMarbles: 16,
+        pits: TYPES.map((p, k) => ({ x0: k * PW, x1: (k + 1) * PW, type: p.t, label: p.label, vertical: true, fill: k % 2 ? CSSA(team, 0.2) : CSSA(team, 0.34) })),
+      });
+      b.team = team; b.acc = rnd();
+      b.onPit = (m, k) => apply(team, b, k);
+      return b;
+    });
+    function apply(team, b, k) {
+      const t = arena.turrets[team];
+      if (!t.alive) return;
+      const type = TYPES[k].t, x = b.x + (k + 0.5) * PW, y = b.pitTop - 6;
+      if (type === 'multi') { if (t.barrels < 5) { t.barrels++; if (t.barrels === 5) logEvent(`${NAMES[team]} reached 5 barrels`, team); } floats.add(x, y, '+barrel'); }
+      else if (type === 'rate') { const before = t.rateMul; t.rateMul = Math.min(4, t.rateMul * 1.25); if (t.rateMul === 4 && before < 4) logEvent(`${NAMES[team]} hit max fire rate`, team); floats.add(x, y, 'fast'); }
+      else if (type === 'burst') { t.acc += 200; t.pulse = 1; floats.add(x, y, 'burst!', true); }
+      else if (type === 'power') { if (t.power < 8) { t.power++; if (t.power === 8) logEvent(`${NAMES[team]} reached power 8`, team); } floats.add(x, y, '+power'); }
+      else { t.shield += 5; floats.add(x, y, 'shield'); }
+    }
+    return {
+      step(dt) {
+        for (const b of lanes) {
+          if (arena.turrets[b.team].alive) {
+            b.acc += 1.1 * dt;
+            while (b.acc >= 1) { b.acc -= 1; b.spawn({ x: LWU / 2 + (rnd() - 0.5) * 26, y: 44, team: b.team }); }
+          }
+          b.step(dt);
+        }
+        floats.step(dt);
+        arena.step(dt);
+      },
+      render(ctx) {
+        for (const b of lanes) {
+          const t = arena.turrets[b.team];
+          laneBackdrop(ctx, b.x, LWU, b.team);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = CSS[b.team]; ctx.font = `700 10px ${DISP}`; ctx.fillText(NAMES[b.team].toUpperCase(), b.x + LWU / 2, 16);
+          ctx.fillStyle = '#e7e9ef'; ctx.font = `600 8.5px ${MONO}`;
+          ctx.fillText(`P${t.power} B${t.barrels}`, b.x + LWU / 2, 30);
+          ctx.fillText(`×${t.rateMul.toFixed(2)}`, b.x + LWU / 2, 42);
+          b.draw(ctx, CSS[b.team]);
+          if (!t.alive) deadOverlay(ctx, b.x, 0, LWU, 640);
+        }
+        floats.draw(ctx);
+        arena.render(ctx);
+      },
+      stats() {
+        return {
+          agents: arena.count,
+          teams: LANE_TEAMS.map(c => {
+            const t = arena.turrets[c];
+            return { c, pct: arena.g.pct(c), dead: !t.alive, line: t.alive ? `HP ${fmt(t.hp)} · power ${t.power} · ×${t.rateMul.toFixed(2)} · ${t.barrels} barrel${t.barrels > 1 ? 's' : ''}` : 'Turret destroyed' };
+          }),
+        };
+      },
+      winner: () => arena.winner(),
+    };
+  },
+});
+
+// =====================================================================
+// 4. Marching Turrets
+// =====================================================================
+defineSim({
+  id: 'migrate', name: 'Marching Turrets', group: G_VAR, w: 640, h: 640, agentsLabel: 'Arena balls',
+  blurb: 'Turrets drive toward the front line, picking a border spot close to the nearest enemy, and aim at that enemy. A turret standing on enemy color takes heavy damage, so pushing too far is risky.',
+  create() {
+    const arena = new Arena({ hp: 2500, infinite: true, baseRate: 28 });
+    const cells = arena.g.cells;
+    let time = 0;
+    for (const t of arena.turrets) { t.freeAim = true; t.tx = t.x; t.ty = t.y; t.think = rnd(); }
+    const nearestEnemy = t => {
+      let best = null, bd = Infinity;
+      for (const e of arena.turrets) if (e.alive && e !== t) { const d = Math.hypot(e.x - t.x, e.y - t.y); if (d < bd) { bd = d; best = e; } }
+      return best;
+    };
+    function pickTarget(t) {
+      const enemy = nearestEnemy(t);
+      if (!enemy) return;
+      let best = null, bs = Infinity;
+      for (let k = 0; k < 400; k++) {
+        const a = rnd() * TAU, r = 20 + rnd() * 240;
+        const x = clamp(t.x + Math.cos(a) * r, 16, 624), y = clamp(t.y + Math.sin(a) * r, 16, 624);
+        if (cells[(y | 0) * 640 + (x | 0)] !== t.c) continue;
+        let border = false;
+        for (const [dx, dy] of [[6, 0], [-6, 0], [0, 6], [0, -6]]) {
+          const xx = clamp(x + dx, 0, 639) | 0, yy = clamp(y + dy, 0, 639) | 0;
+          if (cells[yy * 640 + xx] !== t.c) { border = true; break; }
+        }
+        if (!border) continue;
+        const s = Math.hypot(enemy.x - x, enemy.y - y) + 0.4 * r;
+        if (s < bs) { bs = s; best = [x, y]; }
+      }
+      if (best) { t.tx = best[0]; t.ty = best[1]; }
+    }
+    return {
+      step(dt) {
+        time += dt;
+        for (const t of arena.turrets) {
+          if (!t.alive) continue;
+          t.think -= dt;
+          if (t.think <= 0) { t.think = 1.5 + rnd() * 0.5; pickTarget(t); }
+          const dx = t.tx - t.x, dy = t.ty - t.y, d = Math.hypot(dx, dy);
+          if (d > 3) { const s = Math.min(d, 20 * dt); t.x += dx / d * s; t.y += dy / d * s; }
+          const under = cells[(t.y | 0) * 640 + (t.x | 0)];
+          if (under !== t.c) { t.hp -= 80 * dt; if (t.hp <= 0) arena.kill(t, under); }
+          const e = nearestEnemy(t);
+          if (e) t.aim = Math.atan2(e.y - t.y, e.x - t.x) + Math.sin(time * 1.4 + t.c) * 0.5;
+        }
+        arena.step(dt);
+      },
+      render(ctx) {
+        arena.render(ctx);
+        ctx.setLineDash([3, 4]); ctx.lineWidth = 1.5;
+        for (const t of arena.turrets) {
+          if (!t.alive) continue;
+          ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+          ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(t.tx, t.ty); ctx.stroke();
+          ctx.beginPath(); ctx.arc(t.tx, t.ty, 4, 0, TAU); ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      },
+      stats() {
+        return {
+          agents: arena.count,
+          teams: arena.teams(t => `HP ${fmt(t.hp)}${cells[(t.y | 0) * 640 + (t.x | 0)] !== t.c ? ' · overrun!' : ''}`),
+        };
+      },
+      winner: () => arena.winner(),
+    };
+  },
+});
+
+// =====================================================================
+// 5. Terrain Arena
+// =====================================================================
+defineSim({
+  id: 'terrain', name: 'Terrain Arena', group: G_VAR, w: 640, h: 640, agentsLabel: 'Arena balls',
+  blurb: 'A random symmetric map. Walls block balls and cannot be painted, mud slows balls down, boost pads speed them up, and portals link opposite quadrants. Restart for a new map.',
+  create() {
+    const arena = new Arena({ hp: 3000, infinite: true, baseRate: 26 });
+    const ter = new Terrain();
+    ter.bake(arena.g);
+    arena.terrain = ter;
+    return {
+      step(dt) { arena.step(dt); },
+      render(ctx) { arena.render(ctx); },
+      stats() { return { agents: arena.count, teams: arena.teams(t => `HP ${fmt(t.hp)}`), lines: [`Walls cover ${(arena.g.counts[WALL] / arena.g.n * 100).toFixed(1)}% of the map`] }; },
+      winner: () => arena.winner(),
+    };
+  },
+});
+
+// =====================================================================
+// 6. Rock Paper Scissors automaton
+// =====================================================================
+defineSim({
+  id: 'rps', name: 'Rock Paper Scissors', group: G_CELL, w: 640, h: 640, agentsLabel: 'Cells',
+  blurb: 'A cyclic cellular automaton. Each species is eaten by the next one in the cycle. A cell converts when enough of its 8 neighbors are its predator, with a little randomness. Spirals form and never settle.',
+  options: [
+    { id: 'species', label: 'Species', value: '3', choices: [['3', '3 (rock, paper, scissors)'], ['4', '4'], ['5', '5 (adds lizard, Spock)']] },
+    { id: 'threshold', label: 'Predators needed', value: '3', choices: [['2', '2 (fast, noisy)'], ['3', '3 (spirals)'], ['4', '4 (slow, blocky)']] },
+  ],
+  create(o) {
+    const N = 200, NN = N * N, ns = +o.species, T = +o.threshold;
+    const order = [2, 3, 1, 0, 4].slice(0, ns);
+    const succ = new Uint8Array(8);
+    order.forEach((c, k) => { succ[c] = order[(k + 1) % ns]; });
+    const g = new Grid(N, N);
+    g.fill(() => order[rnd() * ns | 0]);
+    const next = new Uint8Array(NN);
+    return {
+      step() {
+        const a = g.cells;
+        for (let y = 0; y < N; y++) {
+          const yu = ((y - 1 + N) % N) * N, yc = y * N, yd = ((y + 1) % N) * N;
+          for (let x = 0; x < N; x++) {
+            const xl = (x - 1 + N) % N, xr = (x + 1) % N, s = a[yc + x], p = succ[s];
+            const k = (a[yu + xl] === p) + (a[yu + x] === p) + (a[yu + xr] === p) + (a[yc + xl] === p) +
+              (a[yc + xr] === p) + (a[yd + xl] === p) + (a[yd + x] === p) + (a[yd + xr] === p);
+            next[yc + x] = k >= T + (rnd() * 3 | 0) ? p : s;
+          }
+        }
+        for (let i = 0; i < NN; i++) if (next[i] !== a[i]) g.set(i, next[i]);
+      },
+      render(ctx) { g.blit(ctx, 0, 0, 640, 640); },
+      stats() { return { agents: NN, teams: order.map(c => ({ c, pct: g.pct(c) })), lines: [order.map(c => NAMES[c]).join(' → ') + ' → ' + NAMES[order[0]] + ' (each is eaten by the next)'] }; },
+    };
+  },
+});
+
+// =====================================================================
+// 7. Frontier Morale
+// =====================================================================
+defineSim({
+  id: 'frontier', name: 'Frontier Morale', group: G_CELL, w: 640, h: 640, agentsLabel: 'Cells',
+  blurb: 'Border cells flip to a neighboring team with a chance based on how much of that team surrounds them and on each team\'s morale, which rises and falls in waves. Small teams get a rally bonus, so comebacks happen.',
+  create() {
+    const N = 160, NN = N * N, g = new Grid(N, N);
+    const seeds = [];
+    const qx = [0, 1, 0, 1], qy = [1, 1, 0, 0];
+    for (let c = 0; c < 4; c++) for (let k = 0; k < 3; k++) seeds.push({ c, x: qx[c] * 80 + 10 + rnd() * 60, y: qy[c] * 80 + 10 + rnd() * 60 });
+    g.fill((x, y) => { let b = 0, bd = Infinity; for (const s of seeds) { const d = (s.x - x) ** 2 + (s.y - y) ** 2; if (d < bd) { bd = d; b = s.c; } } return b; });
+    const waves = [0, 1, 2, 3].map(() => ({ f1: 0.15 + rnd() * 0.2, f2: 0.4 + rnd() * 0.3, p1: rnd() * TAU, p2: rnd() * TAU }));
+    const st = new Float32Array(4), gone = [false, false, false, false];
+    let time = 0;
+    const DX = [1, -1, 0, 0], DY = [0, 0, 1, -1];
+    return {
+      step(dt) {
+        time += dt;
+        for (let c = 0; c < 4; c++) {
+          const w = waves[c], share = g.counts[c] / NN;
+          st[c] = Math.max(0.1, 1 + 0.55 * Math.sin(time * w.f1 + w.p1) + 0.25 * Math.sin(time * w.f2 + w.p2) + 0.6 * Math.max(0, 0.25 - share) / 0.25);
+        }
+        const cells = g.cells;
+        for (let k = 0; k < 9000; k++) {
+          const i = rnd() * NN | 0, x = i % N, y = (i / N) | 0, dir = rnd() * 4 | 0;
+          const nx = x + DX[dir], ny = y + DY[dir];
+          if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+          const a = cells[ny * N + nx], d = cells[i];
+          if (a === d) continue;
+          let sup = 0;
+          for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++)
+            if (xx >= 0 && yy >= 0 && xx < N && yy < N && cells[yy * N + xx] === a) sup++;
+          if (rnd() < (sup / 8) * st[a] / (st[a] + st[d]) * 0.9) g.set(i, a);
+        }
+        for (let c = 0; c < 4; c++) if (!gone[c] && g.counts[c] === 0) { gone[c] = true; logEvent(`${NAMES[c]} has been wiped out`, c); }
+      },
+      render(ctx) { g.blit(ctx, 0, 0, 640, 640); },
+      stats() { return { agents: NN, teams: [2, 3, 0, 1].map(c => ({ c, pct: g.pct(c), dead: gone[c], line: gone[c] ? 'Wiped out' : `morale ${st[c].toFixed(2)}` })) }; },
+      winner() { for (let c = 0; c < 4; c++) if (g.counts[c] === NN) return c; return null; },
+    };
+  },
+});
+
+// =====================================================================
+// 8. Flood Race
+// =====================================================================
+function valueNoise(N, scale) {
+  const GW = Math.ceil(N / scale) + 2, r = new Float32Array(GW * GW).map(() => rnd());
+  return (x, y) => {
+    const fx = x / scale, fy = y / scale, ix = fx | 0, iy = fy | 0, tx = fx - ix, ty = fy - iy;
+    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+    const a = r[iy * GW + ix], b = r[iy * GW + ix + 1], c = r[(iy + 1) * GW + ix], d = r[(iy + 1) * GW + ix + 1];
+    return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+  };
+}
+function dijkstra(N, cost, src) {
+  const NN = N * N, dist = new Float64Array(NN).fill(Infinity), HCAP = NN * 8 + 16;
+  const hi = new Int32Array(HCAP), hd = new Float64Array(HCAP);
+  let hn = 0;
+  const push = (i, d) => {
+    if (hn >= HCAP) return;
+    let k = hn++;
+    while (k > 0) { const p = (k - 1) >> 1; if (hd[p] <= d) break; hi[k] = hi[p]; hd[k] = hd[p]; k = p; }
+    hi[k] = i; hd[k] = d;
+  };
+  dist[src] = 0; push(src, 0);
+  const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
+  while (hn > 0) {
+    const i = hi[0], d = hd[0];
+    hn--;
+    if (hn > 0) {
+      const li = hi[hn], ld = hd[hn];
+      let k = 0;
+      for (;;) {
+        let c = 2 * k + 1;
+        if (c >= hn) break;
+        if (c + 1 < hn && hd[c + 1] < hd[c]) c++;
+        if (hd[c] >= ld) break;
+        hi[k] = hi[c]; hd[k] = hd[c]; k = c;
+      }
+      hi[k] = li; hd[k] = ld;
+    }
+    if (d > dist[i]) continue;
+    const x = i % N, y = (i / N) | 0;
+    for (let k = 0; k < 8; k++) {
+      const nx = x + DX[k], ny = y + DY[k];
+      if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+      const j = ny * N + nx, nd = d + (cost[i] + cost[j]) * 0.5 * (k >= 4 ? 1.4142 : 1);
+      if (nd < dist[j]) { dist[j] = nd; push(j, nd); }
+    }
+  }
+  return dist;
+}
+defineSim({
+  id: 'flood', name: 'Flood Race', group: G_CELL, w: 640, h: 640, agentsLabel: 'Cells',
+  blurb: 'Four teams expand from the corners at once across random terrain. Each has a specialty: Blue crosses water, Green moves through forest, Red climbs mountains, Yellow rides fast on plains. Each cell goes to whoever reaches it first.',
+  create() {
+    const N = 160, NN = N * N, g = new Grid(N, N);
+    const n1 = valueNoise(N, 28), n2 = valueNoise(N, 9);
+    const kind = new Uint8Array(NN);               // 0 water, 1 plains, 2 forest, 3 mountain
+    const SEEDS = { 2: [6, 6], 3: [153, 6], 0: [6, 153], 1: [153, 153] };
+    for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
+      let h = 0.65 * n1(x, y) + 0.35 * n2(x, y);
+      for (const c in SEEDS) { const [sx, sy] = SEEDS[c]; if (Math.hypot(sx - x, sy - y) < 8) h = 0.45; }
+      kind[i] = h < 0.36 ? 0 : h < 0.56 ? 1 : h < 0.72 ? 2 : 3;
+    }
+    const BASE = [10, 1, 3, 6];
+    const SPECIAL = { 0: [0, 0.9], 1: [2, 0.8], 2: [3, 0.5], 3: [1, 0.8] };   // team: [terrain kind, cost]
+    const SPECIAL_TEXT = { 0: 'fast over water', 1: 'fast through forest', 2: 'fast over mountains', 3: 'fast on plains' };
+    const owner = new Uint8Array(NN).fill(255), claim = new Float32Array(NN).fill(Infinity);
+    for (let c = 0; c < 4; c++) {
+      const cost = new Float32Array(NN);
+      for (let i = 0; i < NN; i++) cost[i] = kind[i] === SPECIAL[c][0] ? SPECIAL[c][1] : BASE[kind[i]];
+      const [sx, sy] = SEEDS[c], dist = dijkstra(N, cost, sy * N + sx);
+      for (let i = 0; i < NN; i++) if (dist[i] < claim[i]) { claim[i] = dist[i]; owner[i] = c; }
+    }
+    let maxT = 0;
+    for (let i = 0; i < NN; i++) if (claim[i] < Infinity && claim[i] > maxT) maxT = claim[i];
+    const DURATION = 18, TER = [[22, 40, 66], [50, 60, 46], [28, 46, 32], [74, 72, 76]];
+    let t = 0, done = false;
+    // Precompute the three looks of every cell: unclaimed terrain, freshly claimed front, settled territory
+    const cTer = new Uint32Array(NN), cFresh = new Uint32Array(NN), cOwned = new Uint32Array(NN);
+    for (let i = 0; i < NN; i++) {
+      const k = TER[kind[i]];
+      cTer[i] = u32(k[0], k[1], k[2]);
+      if (owner[i] > 3) { cFresh[i] = cOwned[i] = cTer[i]; continue; }
+      const c = PAL[owner[i]];
+      cFresh[i] = u32(Math.min(255, c[0] + 40), Math.min(255, c[1] + 40), Math.min(255, c[2] + 40));
+      cOwned[i] = u32(Math.round(c[0] * 0.72 + k[0] * 0.28), Math.round(c[1] * 0.72 + k[1] * 0.28), Math.round(c[2] * 0.72 + k[2] * 0.28));
+    }
+    const update = () => {
+      const now = t / DURATION * maxT, front = maxT * 0.02, pix = g.pix, counts = g.counts;
+      counts.fill(0);
+      for (let i = 0; i < NN; i++) {
+        const cl = claim[i];
+        if (cl > now) { pix[i] = cTer[i]; continue; }
+        pix[i] = now - cl < front ? cFresh[i] : cOwned[i];
+        counts[owner[i]]++;
+      }
+    };
+    update();
+    return {
+      step(dt) { if (t < DURATION) { t = Math.min(DURATION, t + dt); update(); if (t >= DURATION) done = true; } },
+      render(ctx) { g.blit(ctx, 0, 0, 640, 640); },
+      stats() {
+        return {
+          agents: NN,
+          teams: [2, 3, 0, 1].map(c => ({ c, pct: g.counts[c] / NN * 100, line: SPECIAL_TEXT[c] })),
+          lines: ['Terrain: dark blue water, olive plains, deep green forest, grey mountains', `Race progress ${(t / DURATION * 100).toFixed(0)}%`],
+        };
+      },
+      winner() { if (!done) return null; let b = 0; for (let c = 1; c < 4; c++) if (g.counts[c] > g.counts[b]) b = c; return b; },
+    };
+  },
+});
+
+// =====================================================================
+// 9. Ant Colonies
+// =====================================================================
+defineSim({
+  id: 'ants', name: 'Ant Colonies', group: G_AGENT, w: 640, h: 640, agentsLabel: 'Ants',
+  blurb: 'Four colonies forage. Searching ants follow food trails and lay home trails; ants carrying food follow home trails and lay food trails. Delivered food becomes new ants. Rival ants fight when they meet, and ants that reach an enemy nest damage it.',
+  create() {
+    const N = 160, NN = N * N, CAPA = 9000, CS = 4;
+    const home = [0, 1, 2, 3].map(() => new Float32Array(NN)), food = [0, 1, 2, 3].map(() => new Float32Array(NN));
+    const foodGrid = new Uint16Array(NN);
+    const nests = [{ c: 0, x: 20, y: 140 }, { c: 1, x: 140, y: 140 }, { c: 2, x: 20, y: 20 }, { c: 3, x: 140, y: 20 }];
+    for (const n of nests) Object.assign(n, { hp: 400, food: 0, alive: true, ants: 0, acc: 0 });
+    const addPatch = (cx, cy, r, amt) => {
+      for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++)
+        if (x >= 0 && y >= 0 && x < N && y < N && (x - cx) ** 2 + (y - cy) ** 2 <= r * r) foodGrid[y * N + x] += amt;
+    };
+    for (let k = 0; k < 3; k++) {
+      const x = 15 + (rnd() * 55 | 0), y = 15 + (rnd() * 55 | 0);
+      if (Math.hypot(x - 20, y - 20) < 18) continue;
+      for (const [a, b] of [[x, y], [N - 1 - x, y], [x, N - 1 - y], [N - 1 - x, N - 1 - y]]) addPatch(a, b, 3, 30);
+    }
+    addPatch(80, 80, 6, 60);
+    const ax = new Float32Array(CAPA), ay = new Float32Array(CAPA), ah = new Float32Array(CAPA);
+    const carry = new Uint8Array(CAPA), col = new Uint8Array(CAPA), dead = new Uint8Array(CAPA);
+    let n = 0;
+    const spawnAnt = c => { if (n >= CAPA) return; const ne = nests[c]; ax[n] = ne.x + rnd() * 2 - 1; ay[n] = ne.y + rnd() * 2 - 1; ah[n] = rnd() * TAU; carry[n] = 0; col[n] = c; dead[n] = 0; n++; };
+    for (let c = 0; c < 4; c++) for (let k = 0; k < 250; k++) spawnAnt(c);
+    const BW = 40, head = new Int32Array(BW * BW), nxt = new Int32Array(CAPA);
+    const owner = new Uint8Array(NN), counts = new Int32Array(4);
+    const g = new Grid(N, N);
+    return {
+      step(dt) {
+        const v = 14 * dt;
+        for (let i = 0; i < n; i++) {
+          const c = col[i], ne = nests[c], field = carry[i] ? home[c] : food[c];
+          let h = ah[i];
+          const x = ax[i], y = ay[i];
+          const sense = a => {
+            const sx = (x + Math.cos(h + a) * 4) | 0, sy = (y + Math.sin(h + a) * 4) | 0;
+            if (sx < 0 || sy < 0 || sx >= N || sy >= N) return -1;
+            const j = sy * N + sx;
+            return field[j] + (!carry[i] && foodGrid[j] > 0 ? 40 : 0);
+          };
+          if (carry[i] && (ne.x - x) ** 2 + (ne.y - y) ** 2 < 300) h = Math.atan2(ne.y - y, ne.x - x);
+          else {
+            const l = sense(-0.55), m = sense(0), r = sense(0.55);
+            if (!(m >= l && m >= r)) h += l > r ? -0.35 : 0.35;
+          }
+          h += (rnd() - 0.5) * 0.5;
+          let nx = x + Math.cos(h) * v, ny = y + Math.sin(h) * v;
+          if (nx < 1 || nx >= N - 1) { h = Math.PI - h; nx = clamp(nx, 1, N - 1.01); }
+          if (ny < 1 || ny >= N - 1) { h = -h; ny = clamp(ny, 1, N - 1.01); }
+          ax[i] = nx; ay[i] = ny; ah[i] = h;
+          const idx = (ny | 0) * N + (nx | 0);
+          if (carry[i]) food[c][idx] = Math.min(60, food[c][idx] + 3);
+          else home[c][idx] = Math.min(60, home[c][idx] + 1.5);
+          if (!carry[i] && foodGrid[idx] > 0) { foodGrid[idx]--; carry[i] = 1; ah[i] += Math.PI; }
+          else if (carry[i] && (ne.x - nx) ** 2 + (ne.y - ny) ** 2 < 9) { carry[i] = 0; ne.food++; ne.acc += 0.5; ah[i] += Math.PI; }
+          for (const e of nests) {
+            if (e.c === c || !e.alive) continue;
+            if ((e.x - nx) ** 2 + (e.y - ny) ** 2 < 16) { e.hp -= 1; dead[i] = 1; if (e.hp <= 0) { e.alive = false; logEvent(`${NAMES[e.c]} nest destroyed by ${NAMES[c]}`, c); } }
+          }
+        }
+        const k = Math.pow(0.985, dt * 60);
+        for (let c = 0; c < 4; c++) { const a = home[c], b = food[c]; for (let i = 0; i < NN; i++) { a[i] *= k; b[i] *= k; } }
+        head.fill(-1);
+        for (let i = 0; i < n; i++) { const b = ((ay[i] / 4) | 0) * BW + ((ax[i] / 4) | 0); nxt[i] = head[b]; head[b] = i; }
+        for (let i = 0; i < n; i++) {
+          if (dead[i]) continue;
+          const b = ((ay[i] / 4) | 0) * BW + ((ax[i] / 4) | 0);
+          for (let j = head[b]; j !== -1; j = nxt[j]) {
+            if (j === i || dead[j] || col[j] === col[i]) continue;
+            if ((ax[j] - ax[i]) ** 2 + (ay[j] - ay[i]) ** 2 < 1.5 && rnd() < 0.1) { dead[rnd() < 0.5 ? i : j] = 1; break; }
+          }
+        }
+        for (const ne of nests) if (!ne.alive) for (let i = 0; i < n; i++) if (col[i] === ne.c) dead[i] = 1;
+        for (let i = 0; i < n;) {
+          if (dead[i]) { const j = --n; ax[i] = ax[j]; ay[i] = ay[j]; ah[i] = ah[j]; carry[i] = carry[j]; col[i] = col[j]; dead[i] = dead[j]; continue; }
+          i++;
+        }
+        for (const ne of nests) ne.ants = 0;
+        for (let i = 0; i < n; i++) nests[col[i]].ants++;
+        for (const ne of nests) {
+          if (!ne.alive) continue;
+          while (ne.acc >= 1) { ne.acc -= 1; spawnAnt(ne.c); }
+          if (ne.ants === 0 && ne.acc < 1) { ne.alive = false; logEvent(`${NAMES[ne.c]} colony died out`, ne.c); }
+        }
+      },
+      render(ctx) {
+        const pix = g.pix, bg = [15, 17, 23];
+        counts.fill(0);
+        for (let i = 0; i < NN; i++) {
+          let best = -1, bv = 2;
+          for (let c = 0; c < 4; c++) { const v = home[c][i] + food[c][i]; if (v > bv) { bv = v; best = c; } }
+          let r = bg[0], gg = bg[1], b = bg[2];
+          if (best >= 0) {
+            counts[best]++;
+            const p = PAL[best], k = Math.min(1, bv / 25) * 0.55;
+            r += (p[0] - r) * k; gg += (p[1] - gg) * k; b += (p[2] - b) * k;
+          }
+          if (foodGrid[i] > 0) { const k = Math.min(1, foodGrid[i] / 30) * 0.8 + 0.2; r += (233 - r) * k; gg += (227 - gg) * k; b += (196 - b) * k; }
+          pix[i] = u32(r | 0, gg | 0, b | 0);
+        }
+        g.blit(ctx, 0, 0, 640, 640);
+        for (let c = 0; c < 4; c++) {
+          ctx.fillStyle = LIGHT[c];
+          for (let i = 0; i < n; i++) if (col[i] === c) ctx.fillRect(ax[i] * CS - 1.2, ay[i] * CS - 1.2, 2.4, 2.4);
+        }
+        for (const ne of nests) {
+          const x = ne.x * CS, y = ne.y * CS;
+          ctx.beginPath(); ctx.arc(x, y, 11, 0, TAU);
+          ctx.fillStyle = ne.alive ? CSS[ne.c] : '#2c303c'; ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.stroke();
+          if (ne.alive) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 16, -Math.PI / 2, -Math.PI / 2 + TAU * ne.hp / 400); ctx.stroke(); }
+        }
+      },
+      stats() {
+        const tot = counts.reduce((a, b) => a + b, 0) || 1;
+        return {
+          agents: n,
+          teams: [2, 3, 0, 1].map(c => { const ne = nests[c]; return { c, pct: counts[c] / NN * 100, dead: !ne.alive, line: ne.alive ? `${fmt(ne.ants)} ants · food ${fmt(ne.food)} · nest ${Math.max(0, ne.hp)}` : 'Colony destroyed' }; }),
+          lines: [`Trails cover ${(tot / NN * 100).toFixed(1)}% of the map`],
+        };
+      },
+      winner() { const a = nests.filter(x => x.alive); return a.length === 1 ? a[0].c : a.length === 0 ? -1 : null; },
+    };
+  },
+});
+
+// =====================================================================
+// 10. Boid Armies
+// =====================================================================
+defineSim({
+  id: 'boids', name: 'Boid Armies', group: G_AGENT, w: 640, h: 640, agentsLabel: 'Units',
+  blurb: 'Flocking armies. Each unit keeps its distance, aligns and groups with teammates, and chases the nearest enemy. Units in contact damage each other. Passing units paint territory, and more territory means faster reinforcements from the base.',
+  create() {
+    const CAPB = 3000, px = new Float32Array(CAPB), py = new Float32Array(CAPB), vx = new Float32Array(CAPB), vy = new Float32Array(CAPB);
+    const tm = new Uint8Array(CAPB), hp = new Float32Array(CAPB);
+    let n = 0;
+    const bases = [[40, 600], [600, 600], [40, 40], [600, 40]].map(([x, y], c) => ({ c, x, y, hp: 300, alive: true, acc: 0, count: 0, out: false }));
+    const terr = new Grid(64, 64);
+    terr.quadrants();
+    const spawn = c => { if (n >= CAPB) return; const b = bases[c], a = rnd() * TAU; px[n] = b.x + Math.cos(a) * 10; py[n] = b.y + Math.sin(a) * 10; vx[n] = Math.cos(a) * 50; vy[n] = Math.sin(a) * 50; tm[n] = c; hp[n] = 1; n++; };
+    for (let c = 0; c < 4; c++) for (let k = 0; k < 220; k++) spawn(c);
+    const BW = 32, head = new Int32Array(BW * BW), nxt = new Int32Array(CAPB);
+    return {
+      step(dt) {
+        head.fill(-1);
+        for (let i = 0; i < n; i++) { const b = clamp((py[i] / 20) | 0, 0, BW - 1) * BW + clamp((px[i] / 20) | 0, 0, BW - 1); nxt[i] = head[b]; head[b] = i; }
+        for (let i = 0; i < n; i++) {
+          const c = tm[i], x = px[i], y = py[i];
+          let sx = 0, sy = 0, alx = 0, aly = 0, cx = 0, cy = 0, cnt = 0, best = 3600, e = -1;
+          const bxi = clamp((x / 20) | 0, 0, BW - 1), byi = clamp((y / 20) | 0, 0, BW - 1);
+          for (let yy = Math.max(0, byi - 1); yy <= Math.min(BW - 1, byi + 1); yy++) for (let xx = Math.max(0, bxi - 1); xx <= Math.min(BW - 1, bxi + 1); xx++) {
+            for (let j = head[yy * BW + xx]; j !== -1; j = nxt[j]) {
+              if (j === i) continue;
+              const dx = px[j] - x, dy = py[j] - y, d2 = dx * dx + dy * dy;
+              if (d2 < 64 && d2 > 0) { sx -= dx / d2; sy -= dy / d2; }
+              if (tm[j] === c) { if (d2 < 900) { alx += vx[j]; aly += vy[j]; cx += px[j]; cy += py[j]; cnt++; } }
+              else if (d2 < best) { best = d2; e = j; }
+            }
+          }
+          let fx = sx * 900, fy = sy * 900;
+          if (cnt) { fx += (alx / cnt - vx[i]) * 1.2 + (cx / cnt - x) * 0.9; fy += (aly / cnt - vy[i]) * 1.2 + (cy / cnt - y) * 0.9; }
+          if (e >= 0) {
+            const d = Math.sqrt(best) || 1; fx += (px[e] - x) / d * 80; fy += (py[e] - y) / d * 80;
+            if (best < 36) hp[e] -= dt * 2.5;
+          } else {
+            let tb = null, td = Infinity;
+            for (const b of bases) if (b.alive && b.c !== c) { const d = (b.x - x) ** 2 + (b.y - y) ** 2; if (d < td) { td = d; tb = b; } }
+            if (tb) { const d = Math.sqrt(td) || 1; fx += (tb.x - x) / d * 30; fy += (tb.y - y) / d * 30; if (d < 16) { tb.hp -= dt * 4; if (tb.hp <= 0 && tb.alive) { tb.alive = false; logEvent(`${NAMES[tb.c]} base destroyed by ${NAMES[c]}`, c); } } }
+          }
+          vx[i] += fx * dt; vy[i] += fy * dt;
+          const s = Math.hypot(vx[i], vy[i]) || 1, ns = clamp(s, 35, 95);
+          vx[i] *= ns / s; vy[i] *= ns / s;
+        }
+        for (let i = 0; i < n; i++) {
+          px[i] += vx[i] * dt; py[i] += vy[i] * dt;
+          if (px[i] < 2 || px[i] > 638) { vx[i] = -vx[i]; px[i] = clamp(px[i], 2, 638); }
+          if (py[i] < 2 || py[i] > 638) { vy[i] = -vy[i]; py[i] = clamp(py[i], 2, 638); }
+          terr.set(clamp((py[i] / 10) | 0, 0, 63) * 64 + clamp((px[i] / 10) | 0, 0, 63), tm[i]);
+        }
+        for (let i = 0; i < n;) {
+          if (hp[i] <= 0) { const j = --n; px[i] = px[j]; py[i] = py[j]; vx[i] = vx[j]; vy[i] = vy[j]; tm[i] = tm[j]; hp[i] = hp[j]; continue; }
+          i++;
+        }
+        for (const b of bases) b.count = 0;
+        for (let i = 0; i < n; i++) bases[tm[i]].count++;
+        for (const b of bases) {
+          if (b.alive) {
+            b.acc += (1.5 + 30 * terr.counts[b.c] / terr.n) * dt;
+            while (b.acc >= 1) { b.acc -= 1; if (b.count < 650) { spawn(b.c); b.count++; } }
+          } else if (b.count === 0 && !b.out) { b.out = true; logEvent(`${NAMES[b.c]} army eliminated`, b.c); }
+        }
+      },
+      render(ctx) {
+        terr.blit(ctx, 0, 0, 640, 640);
+        ctx.fillStyle = 'rgba(12,14,19,0.55)'; ctx.fillRect(0, 0, 640, 640);
+        for (const b of bases) {
+          ctx.fillStyle = b.alive ? CSS[b.c] : '#2c303c';
+          ctx.fillRect(b.x - 10, b.y - 10, 20, 20); ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.strokeRect(b.x - 10, b.y - 10, 20, 20);
+          if (b.alive) { ctx.fillStyle = '#fff'; ctx.fillRect(b.x - 12, b.y + 14, 24 * b.hp / 300, 3); }
+        }
+        for (let c = 0; c < 4; c++) {
+          ctx.fillStyle = LIGHT[c];
+          ctx.beginPath();
+          for (let i = 0; i < n; i++) {
+            if (tm[i] !== c) continue;
+            const s = Math.hypot(vx[i], vy[i]) || 1, ux = vx[i] / s, uy = vy[i] / s;
+            ctx.moveTo(px[i] + ux * 5, py[i] + uy * 5);
+            ctx.lineTo(px[i] - ux * 3 - uy * 2.5, py[i] - uy * 3 + ux * 2.5);
+            ctx.lineTo(px[i] - ux * 3 + uy * 2.5, py[i] - uy * 3 - ux * 2.5);
+          }
+          ctx.fill();
+        }
+      },
+      stats() { return { agents: n, teams: [2, 3, 0, 1].map(c => { const b = bases[c]; return { c, pct: terr.pct(c), dead: b.out, line: b.out ? 'Eliminated' : `${fmt(b.count)} units · base ${b.alive ? Math.ceil(b.hp) : 'destroyed'}` }; }) }; },
+      winner() { const a = bases.filter(b => !b.out); return a.length === 1 ? a[0].c : a.length === 0 ? -1 : null; },
+    };
+  },
+});
+
+// =====================================================================
+// 11. Slime Mold
+// =====================================================================
+defineSim({
+  id: 'slime', name: 'Slime Mold', group: G_AGENT, w: 640, h: 640, agentsLabel: 'Agents',
+  blurb: 'Slime-mold agents sense the trails ahead of them, turn toward their own species\' scent and away from rivals\', and leave scent as they move. Veins form, merge and compete for space.',
+  options: [{ id: 'agents', label: 'Agents per species', value: '2000', choices: [['1000', '1,000'], ['2000', '2,000'], ['4000', '4,000']] }],
+  create(o) {
+    const N = 200, NN = N * N, per = +o.agents, A = per * 4;
+    const tr = [0, 1, 2, 3].map(() => new Float32Array(NN)), tmp = new Float32Array(NN), tot = new Float32Array(NN);
+    const ax = new Float32Array(A), ay = new Float32Array(A), ah = new Float32Array(A), as = new Uint8Array(A);
+    const home = [[0.2, 0.8], [0.8, 0.8], [0.2, 0.2], [0.8, 0.2]];
+    for (let i = 0; i < A; i++) {
+      const s = i % 4, a = rnd() * TAU, r = rnd() * 28;
+      as[i] = s; ax[i] = home[s][0] * N + Math.cos(a) * r; ay[i] = home[s][1] * N + Math.sin(a) * r; ah[i] = a;
+    }
+    const SA = 0.45, SD = 9, RA = 0.35, SS = 1.1, DEP = 4, DECAY = 0.9;
+    const g = new Grid(N, N), counts = new Int32Array(4);
+    return {
+      step() {
+        const [t0, t1, t2, t3] = tr;
+        for (let j = 0; j < NN; j++) tot[j] = t0[j] + t1[j] + t2[j] + t3[j];
+        const cSA = Math.cos(SA), sSA = Math.sin(SA);
+        for (let i = 0; i < A; i++) {
+          const s = as[i], own = tr[s], x = ax[i], y = ay[i];
+          let h = ah[i];
+          const ch = Math.cos(h), sh = Math.sin(h);
+          // forward, left (h - SA) and right (h + SA) sensor directions via rotation
+          const lx = ch * cSA + sh * sSA, ly = sh * cSA - ch * sSA, rx = ch * cSA - sh * sSA, ry = sh * cSA + ch * sSA;
+          let F = -1e9, L = -1e9, R = -1e9, sx, sy, j;
+          sx = (x + ch * SD) | 0; sy = (y + sh * SD) | 0;
+          if (sx >= 0 && sy >= 0 && sx < N && sy < N) { j = sy * N + sx; F = 1.7 * own[j] - 0.7 * tot[j]; }
+          sx = (x + lx * SD) | 0; sy = (y + ly * SD) | 0;
+          if (sx >= 0 && sy >= 0 && sx < N && sy < N) { j = sy * N + sx; L = 1.7 * own[j] - 0.7 * tot[j]; }
+          sx = (x + rx * SD) | 0; sy = (y + ry * SD) | 0;
+          if (sx >= 0 && sy >= 0 && sx < N && sy < N) { j = sy * N + sx; R = 1.7 * own[j] - 0.7 * tot[j]; }
+          if (F > L && F > R) { /* keep heading */ }
+          else if (F < L && F < R) h += rnd() < 0.5 ? RA : -RA;
+          else if (L > R) h -= RA;
+          else if (R > L) h += RA;
+          let nx = x + Math.cos(h) * SS, ny = y + Math.sin(h) * SS;
+          if (nx < 0 || nx >= N || ny < 0 || ny >= N) { h = rnd() * TAU; nx = clamp(x, 0, N - 0.01); ny = clamp(y, 0, N - 0.01); }
+          ax[i] = nx; ay[i] = ny; ah[i] = h;
+          own[(ny | 0) * N + (nx | 0)] += DEP;
+        }
+        for (const t of tr) {
+          for (let y = 0; y < N; y++) {
+            const r = y * N;
+            for (let x = 0; x < N; x++) tmp[r + x] = (t[r + (x > 0 ? x - 1 : x)] + t[r + x] + t[r + (x < N - 1 ? x + 1 : x)]) / 3;
+          }
+          for (let y = 0; y < N; y++) {
+            const u = (y > 0 ? y - 1 : y) * N, r = y * N, d = (y < N - 1 ? y + 1 : y) * N;
+            for (let x = 0; x < N; x++) t[r + x] = (tmp[u + x] + tmp[r + x] + tmp[d + x]) / 3 * DECAY;
+          }
+        }
+      },
+      render(ctx) {
+        const pix = g.pix;
+        counts.fill(0);
+        for (let i = 0; i < NN; i++) {
+          let r = 12, gg = 14, b = 19, best = -1, bv = 1;
+          for (let s = 0; s < 4; s++) {
+            const v = tr[s][i];
+            if (v > bv) { bv = v; best = s; }
+            const k = v / (v + 18), p = PAL[s];
+            r += p[0] * k; gg += p[1] * k; b += p[2] * k;
+          }
+          if (best >= 0) counts[best]++;
+          pix[i] = u32(Math.min(255, r) | 0, Math.min(255, gg) | 0, Math.min(255, b) | 0);
+        }
+        g.blit(ctx, 0, 0, 640, 640);
+      },
+      stats() { return { agents: A, teams: [2, 3, 0, 1].map(c => ({ c, pct: counts[c] / NN * 100 })), lines: ['Share of the map where that species has the strongest scent'] }; },
+    };
+  },
+});
+
+// =====================================================================
+// 12. Marble Race
+// =====================================================================
+defineSim({
+  id: 'race', name: 'Marble Race', group: G_PHYS, w: 960, h: 640, agentsLabel: 'Arena balls',
+  blurb: 'Every round the four team marbles race down the track, knocking into each other. Finishing 1st, 2nd, 3rd and 4th pays 4,000, 2,000, 1,000 and 400 ammo to that team\'s turret.',
+  create() {
+    const arena = new Arena({ ox: 320, hp: 3000, power: 4 });
+    const TW = 320, caps = [], pegs = [];
+    for (let k = 0; k < 6; k++) {
+      const y0 = 80 + k * 85;
+      if (k % 2 === 0) { caps.push({ ax: 0, ay: y0, bx: 255, by: y0 + 55, r: 3, kind: 'ramp' }); if (k < 5) pegs.push({ x: 288, y: y0 + 66 }); }
+      else { caps.push({ ax: TW, ay: y0, bx: 65, by: y0 + 55, r: 3, kind: 'ramp' }); if (k < 5) pegs.push({ x: 32, y: y0 + 66 }); }
+    }
+    const board = new Board({ w: TW, h: 640, caps, pegs, captureY: 612, fric: 0.9995, jitter: 3, R: 6, pegR: 3, maxMarbles: 8 });
+    const PRIZES = [4000, 2000, 1000, 400];
+    const wins = [0, 0, 0, 0];
+    const race = { n: 0, state: 'ready', t: 0, order: [], racers: 0, last: [] };
+    board.onExit = m => race.order.push(m.team);
+    function prep() {
+      race.n++; race.state = 'ready'; race.t = 0; race.order = [];
+      board.marbles = [];
+      const alive = arena.turrets.filter(t => t.alive).map(t => t.c);
+      const xs = shuffle([40, 100, 160, 220]);
+      alive.forEach((c, k) => board.spawn({ x: xs[k], y: 40, vx: 0, team: c }));
+      race.racers = alive.length;
+    }
+    function finish() {
+      const rest = board.marbles.slice().sort((a, b) => b.y - a.y).map(m => m.team);
+      const order = race.order.concat(rest);
+      order.forEach((c, k) => { const t = arena.turrets[c]; if (t.alive) { t.ammo += PRIZES[k]; t.pulse = 1; } });
+      if (order.length) { wins[order[0]]++; logEvent(`Race ${race.n}: ${NAMES[order[0]]} wins, +${fmt(PRIZES[0])} ammo`, order[0]); }
+      race.last = order; race.state = 'results'; race.t = 0; board.marbles = [];
+    }
+    prep();
+    return {
+      step(dt) {
+        race.t += dt;
+        if (race.state === 'ready' && race.t > 1.2) { race.state = 'run'; race.t = 0; }
+        else if (race.state === 'run') {
+          board.step(dt);
+          if (race.order.length >= race.racers || race.t > 30) finish();
+        } else if (race.state === 'results' && race.t > 2.5) prep();
+        arena.step(dt);
+      },
+      render(ctx) {
+        ctx.fillStyle = '#10131a'; ctx.fillRect(0, 0, TW, 640);
+        for (let x = 0; x < TW; x += 10) { ctx.fillStyle = (x / 10) % 2 ? '#e7e9ef' : '#0c0e13'; ctx.fillRect(x, 616, 10, 5); ctx.fillStyle = (x / 10) % 2 ? '#0c0e13' : '#e7e9ef'; ctx.fillRect(x, 621, 10, 5); }
+        board.draw(ctx);
+        ctx.textAlign = 'left'; ctx.fillStyle = '#8b91a4'; ctx.font = `600 10px ${DISP}`;
+        ctx.fillText(`RACE ${race.n}`, 10, 20);
+        if (race.state === 'ready') { ctx.fillStyle = '#fcba03'; ctx.font = `700 14px ${DISP}`; ctx.fillText('GET READY', 10, 64); }
+        const list = race.state === 'results' ? race.last : race.order;
+        list.forEach((c, k) => {
+          ctx.fillStyle = CSS[c]; ctx.fillRect(TW - 96, 10 + k * 15, 9, 9);
+          ctx.fillStyle = '#e7e9ef'; ctx.font = `600 10px ${MONO}`;
+          ctx.fillText(`${k + 1}. +${fmt(PRIZES[k])}`, TW - 82, 19 + k * 15);
+        });
+        arena.render(ctx);
+      },
+      stats() { return { agents: arena.count, teams: arena.teams(t => `HP ${fmt(t.hp)} · ammo ${fmt(t.ammo)} · ${wins[t.c]} race win${wins[t.c] === 1 ? '' : 's'}`) }; },
+      winner: () => arena.winner(),
+    };
+  },
+});
+
+// =====================================================================
+// 13. Shared Plinko
+// =====================================================================
+defineSim({
+  id: 'plinko', name: 'Shared Plinko', group: G_PHYS, w: 1040, h: 640, agentsLabel: 'Arena balls',
+  blurb: 'All teams drop marbles into one board with moving pegs and spinners, so marbles knock each other around. Pits: +25, ×2, ×3, Release, Steal (takes a quarter of the richest rival\'s held count) and Bomb (halves your held count).',
+  create() {
+    const arena = new Arena({ ox: 400, hp: 3000, power: 4 });
+    const floats = new Floats();
+    const BW = 400, pegs = [], movers = [];
+    let row = 0;
+    for (let y = 80; y <= 548; y += 24, row++) {
+      if (y > 172 && y < 244) continue;
+      for (let x = row % 2 ? 14 : 28; x < BW - 6; x += 28) {
+        if (row >= 6 && row <= 10 && row % 2 === 0) movers.push({ bx: x, x, y, vx: 0, amp: 9, f: 1.6, ph: row * 0.7 });
+        else pegs.push({ x, y });
+      }
+    }
+    const caps = [spinner(110, 208, 72, 2.4), spinner(290, 208, 72, -2.4)];
+    const P = [['add', '+25'], ['mul', '×2'], ['steal', 'STEAL'], ['rel', 'RELEASE'], ['mul3', '×3'], ['bomb', 'BOMB'], ['mul', '×2'], ['add', '+25']];
+    const FILL = { add: 'rgba(255,255,255,0.05)', mul: 'rgba(255,255,255,0.1)', mul3: 'rgba(255,255,255,0.16)', rel: 'rgba(252,186,3,0.28)', steal: 'rgba(120,200,255,0.18)', bomb: 'rgba(255,255,255,0.02)' };
+    const board = new Board({ w: BW, h: 640, pegs, movers, caps, maxMarbles: 80, pits: P.map(([t, l], k) => ({ x0: k * 50, x1: (k + 1) * 50, type: t, label: l, fill: FILL[t] })) });
+    const held = [0, 0, 0, 0], acc = [rnd(), rnd(), rnd(), rnd()], CAP_HELD = 20000;
+    board.onPit = (m, k) => {
+      const c = m.team, t = arena.turrets[c], type = P[k][0], x = (k + 0.5) * 50, y = board.pitTop - 8;
+      if (!t.alive) return;
+      if (type === 'add') { held[c] = Math.min(CAP_HELD, held[c] + 25); floats.add(x, y, '+25'); }
+      else if (type === 'mul') { held[c] = Math.min(CAP_HELD, held[c] * 2); floats.add(x, y, '×2'); }
+      else if (type === 'mul3') { held[c] = Math.min(CAP_HELD, held[c] * 3); floats.add(x, y, '×3'); }
+      else if (type === 'bomb') { held[c] = Math.floor(held[c] / 2); floats.add(x, y, 'boom'); }
+      else if (type === 'steal') {
+        let r = -1;
+        for (let o = 0; o < 4; o++) if (o !== c && (r < 0 || held[o] > held[r])) r = o;
+        const amt = Math.floor(held[r] / 4);
+        if (amt > 0) { held[r] -= amt; held[c] = Math.min(CAP_HELD, held[c] + amt); floats.add(x, y, `stole ${fmt(amt)}`); if (amt >= 200) logEvent(`${NAMES[c]} stole ${fmt(amt)} from ${NAMES[r]}`, c); }
+        else floats.add(x, y, 'nothing');
+      } else if (held[c] > 0) {
+        t.ammo += held[c]; t.pulse = 1; floats.add(x, y - 10, `${NAMES[c]} +${fmt(held[c])}`, true);
+        if (held[c] >= 200) logEvent(`${NAMES[c]} released ${fmt(held[c])}`, c);
+        held[c] = 0;
+      }
+    };
+    return {
+      step(dt) {
+        for (let c = 0; c < 4; c++) {
+          if (!arena.turrets[c].alive) continue;
+          acc[c] += 1.1 * dt;
+          while (acc[c] >= 1) { acc[c] -= 1; board.spawn({ x: 20 + rnd() * (BW - 40), y: 56, team: c }); }
+        }
+        board.step(dt);
+        floats.step(dt);
+        arena.step(dt);
+      },
+      render(ctx) {
+        ctx.fillStyle = '#11141b'; ctx.fillRect(0, 0, BW, 640);
+        LANE_TEAMS.forEach((c, k) => {
+          const x = k * 100;
+          ctx.fillStyle = CSSA(c, arena.turrets[c].alive ? 0.2 : 0.05); ctx.fillRect(x, 0, 100, 46);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = CSS[c]; ctx.font = `600 9px ${DISP}`; ctx.fillText(NAMES[c].toUpperCase() + ' HOLDS', x + 50, 15);
+          ctx.fillStyle = arena.turrets[c].alive ? '#e7e9ef' : '#59607a'; ctx.font = `700 17px ${MONO}`; ctx.fillText(fmt(held[c]), x + 50, 37);
+        });
+        board.draw(ctx);
+        floats.draw(ctx);
+        arena.render(ctx);
+      },
+      stats() { return { agents: arena.count, teams: arena.teams(t => `HP ${fmt(t.hp)} · ammo ${fmt(t.ammo)} · held ${fmt(held[t.c])}`) }; },
+      winner: () => arena.winner(),
+    };
+  },
+});
+
+// =====================================================================
+// 14. Gravity Planets
+// =====================================================================
+defineSim({
+  id: 'gravity', name: 'Gravity Planets', group: G_PHYS, w: 640, h: 640, agentsLabel: 'Arena balls',
+  blurb: 'Each team is a planet slowly orbiting the center. Planets pull on enemy balls, so shots curve, slingshot and orbit. Fire rate grows with territory.',
+  create() {
+    const arena = new Arena({ hp: 2500, infinite: true, baseRate: 30, r: 18, speed: 130 });
+    arena.wells = arena.turrets; arena.wellMass = 1.3e6; arena.maxSpeed = 380;
+    const ORB = { 0: 3 * Math.PI / 4, 1: Math.PI / 4, 2: 5 * Math.PI / 4, 3: 7 * Math.PI / 4 };
+    let time = 0;
+    for (const t of arena.turrets) { t.orb = ORB[t.c]; t.freeAim = true; }
+    const place = () => { for (const t of arena.turrets) { t.x = 320 + Math.cos(t.orb) * 200; t.y = 320 + Math.sin(t.orb) * 200; t.base = Math.atan2(320 - t.y, 320 - t.x); } };
+    place();
+    return {
+      step(dt) {
+        time += dt;
+        for (const t of arena.turrets) {
+          t.orb += 0.1 * dt;
+          t.aim = Math.atan2(320 - t.y, 320 - t.x) + Math.sin(time * 0.9 + t.c * 1.7) * 0.9;
+          t.baseRate = 12 + 110 * arena.share(t.c);
+        }
+        place();
+        arena.step(dt);
+      },
+      render(ctx) {
+        arena.render(ctx);
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1; ctx.setLineDash([2, 6]);
+        ctx.beginPath(); ctx.arc(320, 320, 200, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+        for (const t of arena.turrets) {
+          if (!t.alive) continue;
+          for (const r of [40, 70, 100]) { ctx.beginPath(); ctx.arc(t.x, t.y, r, 0, TAU); ctx.strokeStyle = CSSA(t.c, 0.22 - r / 600); ctx.stroke(); }
+        }
+      },
+      stats() { return { agents: arena.count, teams: arena.teams(t => `HP ${fmt(t.hp)} · ${t.baseRate.toFixed(0)} shots/s`) }; },
+      winner: () => arena.winner(),
+    };
+  },
+});
+
+// =====================================================================
+// 15. Supply Lines
+// =====================================================================
+defineSim({
+  id: 'supply', name: 'Supply Lines', group: G_STRAT, w: 640, h: 640, agentsLabel: 'Arena balls',
+  blurb: 'Territory only produces ammo when it connects to its turret through unbroken own-color cells. Cut-off regions show darker, earn nothing and slowly decay to neutral grey.',
+  create() {
+    const arena = new Arena({ hp: 2500, ammo: 300 });
+    const g = arena.g, NN = 640 * 640, conn = new Uint8Array(NN), queue = new Int32Array(NN), supplied = [0, 0, 0, 0];
+    let timer = 0;
+    function bfs() {
+      conn.fill(0);
+      const cells = g.cells;
+      for (const t of arena.turrets) {
+        supplied[t.c] = 0;
+        if (!t.alive) continue;
+        const s = (t.y | 0) * 640 + (t.x | 0);
+        if (cells[s] !== t.c) continue;
+        let qh = 0, qt = 0;
+        queue[qt++] = s; conn[s] = 1;
+        while (qh < qt) {
+          const i = queue[qh++], x = i % 640;
+          if (x > 0 && !conn[i - 1] && cells[i - 1] === t.c) { conn[i - 1] = 1; queue[qt++] = i - 1; }
+          if (x < 639 && !conn[i + 1] && cells[i + 1] === t.c) { conn[i + 1] = 1; queue[qt++] = i + 1; }
+          if (i >= 640 && !conn[i - 640] && cells[i - 640] === t.c) { conn[i - 640] = 1; queue[qt++] = i - 640; }
+          if (i < NN - 640 && !conn[i + 640] && cells[i + 640] === t.c) { conn[i + 640] = 1; queue[qt++] = i + 640; }
+        }
+        supplied[t.c] = qt;
+      }
+      for (let i = 0; i < NN; i++) {
+        const c = cells[i];
+        if (c > 3) continue;
+        if (conn[i]) g.pix[i] = COL32[c];
+        else if (rnd() < 0.02) g.set(i, NEUTRAL);
+        else g.pix[i] = DARK32[c];
+      }
+      for (const t of arena.turrets) t.income = t.alive ? supplied[t.c] * 0.00045 : 0;
+    }
+    bfs();
+    return {
+      step(dt) { timer -= dt; if (timer <= 0) { timer = 0.4; bfs(); } arena.step(dt); },
+      render(ctx) { arena.render(ctx); },
+      stats() {
+        return {
+          agents: arena.count,
+          teams: arena.teams(t => `supplied ${g.counts[t.c] ? (supplied[t.c] / g.counts[t.c] * 100).toFixed(0) : 0}% · +${t.income.toFixed(0)}/s · ammo ${fmt(t.ammo)}`),
+          lines: [`Neutral ground ${g.pct(NEUTRAL).toFixed(1)}%`],
+        };
+      },
+      winner: () => arena.winner(),
+    };
+  },
+});
+
+// =====================================================================
+// 16. AI Personalities
+// =====================================================================
+const AI_TALLY = { rounds: 0, wins: { Bully: 0, Assassin: 0, Expander: 0, Defender: 0 } };
+defineSim({
+  id: 'ai', name: 'AI Personalities', group: G_STRAT, w: 640, h: 640, agentsLabel: 'Arena balls',
+  blurb: 'Four turret AIs with different targeting play repeated rounds. Bully shoots the weakest turret, Assassin the biggest team, Expander the direction with the most enemy cells, Defender the closest enemy cells. Personalities are shuffled every round and wins are tallied.',
+  create() {
+    const arena = new Arena({ hp: 2500, infinite: true, baseRate: 20 });
+    const cells = arena.g.cells;
+    const pers = shuffle(['Bully', 'Assassin', 'Expander', 'Defender']);
+    arena.turrets.forEach((t, k) => { t.freeAim = true; t.persona = pers[k]; t.label = pers[k]; t.target = t.base; });
+    let think = 0, time = 0;
+    const enemyAt = (t, x, y) => { const c = cells[(y | 0) * 640 + (x | 0)]; return c !== t.c && c < 4; };
+    function choose(t) {
+      const foes = arena.turrets.filter(e => e.alive && e !== t);
+      if (!foes.length) return t.target;
+      const angTo = e => Math.atan2(e.y - t.y, e.x - t.x);
+      if (t.persona === 'Bully') return angTo(foes.reduce((a, b) => b.hp < a.hp ? b : a));
+      if (t.persona === 'Assassin') return angTo(foes.reduce((a, b) => arena.share(b.c) > arena.share(a.c) ? b : a));
+      if (t.persona === 'Expander') {
+        let best = t.target, bs = -1;
+        for (let k = 0; k < 24; k++) {
+          const a = k / 24 * TAU, ca = Math.cos(a), sa = Math.sin(a);
+          let s = 0;
+          for (let r = 30; r < 450; r += 12) {
+            const x = t.x + ca * r, y = t.y + sa * r;
+            if (x < 0 || y < 0 || x >= 640 || y >= 640) break;
+            if (enemyAt(t, x, y)) s += 1 / (1 + r / 120);
+          }
+          if (s > bs) { bs = s; best = a; }
+        }
+        return best;
+      }
+      let best = t.target, bd = Infinity;
+      for (let k = 0; k < 36; k++) {
+        const a = k / 36 * TAU, ca = Math.cos(a), sa = Math.sin(a);
+        for (let r = 20; r < bd && r < 600; r += 6) {
+          const x = t.x + ca * r, y = t.y + sa * r;
+          if (x < 0 || y < 0 || x >= 640 || y >= 640) break;
+          if (enemyAt(t, x, y)) { bd = r; best = a; break; }
+        }
+      }
+      return best;
+    }
+    return {
+      step(dt) {
+        time += dt; think -= dt;
+        if (think <= 0) { think = 0.5; for (const t of arena.turrets) if (t.alive) t.target = choose(t); }
+        for (const t of arena.turrets) { t.aim = t.target + Math.sin(time * 2 + t.c) * 0.22; t.baseRate = 12 + 90 * arena.share(t.c); }
+        arena.step(dt);
+      },
+      render(ctx) { arena.render(ctx); },
+      onWin(c) { AI_TALLY.rounds++; const t = arena.turrets[c]; if (t) AI_TALLY.wins[t.persona]++; },
+      stats() {
+        const tally = Object.entries(AI_TALLY.wins).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · ');
+        return {
+          agents: arena.count,
+          teams: arena.teams(t => `${t.persona} · HP ${fmt(t.hp)} · ${t.baseRate.toFixed(0)} shots/s`),
+          lines: [`Rounds played ${AI_TALLY.rounds}`, `Wins: ${tally}`],
+        };
+      },
+      winner: () => arena.winner(),
+    };
+  },
+});
+</script>
+
+<script>
+// =====================================================================
+// Shell: menu, loop, panel
+// =====================================================================
+(() => {
+  const $ = id => document.getElementById(id);
+  const canvas = $('stage'), ctx = canvas.getContext('2d');
+  let def = null, inst = null, opts = {}, paused = false, simTime = 0, win = null, events = [], feedDirty = true;
+
+  logEvent = (text, team = -1) => {
+    events.unshift({ t: simTime, text, team });
+    if (events.length > 6) events.length = 6;
+    feedDirty = true;
+  };
+
+  const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+  // Menu
+  const menu = $('menu'), sel = $('menuSelect');
+  const groups = [...new Set(SIMS.map(s => s.group))];
+  for (const gname of groups) {
+    const box = document.createElement('div');
+    box.className = 'group';
+    const h = document.createElement('h2'); h.textContent = gname; box.appendChild(h);
+    const og = document.createElement('optgroup'); og.label = gname;
+    for (const s of SIMS.filter(x => x.group === gname)) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = s.name; b.dataset.id = s.id;
+      b.addEventListener('click', () => { location.hash = s.id; });
+      box.appendChild(b);
+      const op = document.createElement('option'); op.value = s.id; op.textContent = s.name; og.appendChild(op);
+    }
+    menu.appendChild(box);
+    sel.appendChild(og);
+  }
+  sel.addEventListener('change', () => { location.hash = sel.value; });
+
+  function buildOptions() {
+    const box = $('simOptions');
+    box.textContent = '';
+    for (const o of def.options || []) {
+      const wrap = document.createElement('div'); wrap.className = 'ctl';
+      const id = 'opt-' + def.id + '-' + o.id;
+      const lab = document.createElement('label'); lab.htmlFor = id; lab.textContent = o.label;
+      const s = document.createElement('select'); s.id = id;
+      for (const [v, t] of o.choices) { const op = document.createElement('option'); op.value = v; op.textContent = t; s.appendChild(op); }
+      s.value = opts[o.id];
+      s.addEventListener('change', () => { opts[o.id] = s.value; start(def.id, true); });
+      wrap.append(lab, s);
+      box.appendChild(wrap);
+    }
+  }
+
+  function start(id, keep) {
+    const next = SIMS.find(s => s.id === id) || SIMS[0];
+    const changed = next !== def;
+    def = next;
+    if (!keep || changed) { opts = {}; for (const o of def.options || []) opts[o.id] = o.value; }
+    events = []; feedDirty = true; simTime = 0; win = null;
+    inst = def.create(opts);
+    canvas.width = def.w * S; canvas.height = def.h * S;
+    canvas.style.setProperty('--ar', def.w / def.h);
+    canvas.style.aspectRatio = `${def.w} / ${def.h}`;
+    $('simName').textContent = def.name;
+    $('simBlurb').textContent = def.blurb;
+    $('mAgentsLabel').textContent = def.agentsLabel || 'Agents';
+    for (const b of menu.querySelectorAll('button[data-id]')) b.setAttribute('aria-current', b.dataset.id === def.id ? 'true' : 'false');
+    sel.value = def.id;
+    if (changed || !keep) buildOptions();
+    updatePanel(performance.now(), true);
+  }
+
+  window.addEventListener('hashchange', () => {
+    const id = location.hash.slice(1);
+    if (!def || id !== def.id) start(id);
+  });
+
+  // Panel
+  let frames = 0, simMs = 0, drawMs = 0, lastUi = performance.now();
+  function updatePanel(now, force) {
+    const span = now - lastUi;
+    if (!force) { $('mFps').textContent = Math.round(frames * 1000 / span); frames = 0; lastUi = now; }
+    const st = inst.stats() || {};
+    $('mAgents').textContent = fmt(st.agents || 0);
+    $('mSim').textContent = simMs.toFixed(1);
+    $('mDraw').textContent = drawMs.toFixed(1);
+    $('clock').textContent = clock(win ? win.at : simTime);
+    $('teams').innerHTML = (st.teams || []).map(t =>
+      `<div class="team${t.dead ? ' dead' : ''}"><span class="sw" style="background:${CSS[t.c]}"></span><span>${NAMES[t.c]}</span>` +
+      `<span class="bar"><i style="width:${clamp(t.pct, 0, 100).toFixed(2)}%;background:${CSS[t.c]}"></i></span><span class="pct">${t.pct.toFixed(1)}%</span>` +
+      (t.line ? `<span class="tinfo">${t.line}</span>` : '') + '</div>').join('');
+    const lines = $('lines');
+    lines.textContent = '';
+    for (const l of st.lines || []) { const li = document.createElement('li'); li.textContent = l; lines.appendChild(li); }
+    let status;
+    if (paused) status = 'Paused';
+    else if (win) status = win.team >= 0 ? `${NAMES[win.team]} wins` : 'No winner';
+    else if (st.teams && st.teams.length) {
+      const lead = st.teams.reduce((a, b) => b.pct > a.pct ? b : a);
+      status = simTime < 2 ? 'Round started' : `${NAMES[lead.c]} leads with ${lead.pct.toFixed(1)}%`;
+    } else status = '';
+    $('statusText').textContent = status;
+    if (feedDirty) {
+      const ul = $('feed');
+      ul.textContent = '';
+      for (const e of events) {
+        const li = document.createElement('li');
+        const tm = document.createElement('time'); tm.textContent = clock(e.t);
+        const dot = document.createElement('span'); dot.className = 'dot';
+        if (e.team >= 0 && e.team < 5) dot.style.background = CSS[e.team];
+        const tx = document.createElement('span'); tx.textContent = e.text;
+        li.append(tm, dot, tx);
+        ul.appendChild(li);
+      }
+      if (!events.length) { const li = document.createElement('li'); li.innerHTML = '<time></time><span></span><span style="color:var(--muted)">Nothing yet</span>'; ul.appendChild(li); }
+      feedDirty = false;
+    }
+  }
+
+  function banner() {
+    const w = def.w, h = def.h;
+    ctx.fillStyle = 'rgba(12,14,19,0.8)';
+    ctx.fillRect(0, h / 2 - 44, w, 88);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = win.team >= 0 ? CSS[win.team] : '#e7e9ef';
+    ctx.font = `700 34px ${DISP}`;
+    ctx.fillText(win.team >= 0 ? `${NAMES[win.team].toUpperCase()} WINS` : 'NO WINNER', w / 2, h / 2 + 4);
+    ctx.fillStyle = '#c9cede'; ctx.font = `500 13px ${BODY}`;
+    const sub = `Round time ${clock(win.at)}` + ($('auto').checked ? `  ·  next round in ${Math.max(0, Math.ceil(4 - (simTime - win.at)))} s` : '');
+    ctx.fillText(sub, w / 2, h / 2 + 28);
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 1 / 30);
+    last = now;
+    const t0 = performance.now();
+    if (!paused) {
+      const k = +$('speed').value;
+      for (let i = 0; i < k; i++) {
+        inst.step(dt);
+        simTime += dt;
+        if (!win) {
+          const w = inst.winner ? inst.winner() : null;
+          if (w !== null && w !== undefined) {
+            win = { team: w, at: simTime };
+            if (inst.onWin) inst.onWin(w);
+            logEvent(w >= 0 ? `${NAMES[w]} wins the round` : 'Round ends with no winner', w);
+          }
+        } else if ($('auto').checked && simTime - win.at > 4) { start(def.id, true); break; }
+      }
+    }
+    const t1 = performance.now();
+    ctx.setTransform(S, 0, 0, S, 0, 0);
+    ctx.fillStyle = '#0c0e13'; ctx.fillRect(0, 0, def.w, def.h);
+    inst.render(ctx);
+    if (win) banner();
+    const t2 = performance.now();
+    simMs += ((t1 - t0) - simMs) * 0.1;
+    drawMs += ((t2 - t1) - drawMs) * 0.1;
+    frames++;
+    if (now - lastUi > 300) updatePanel(now);
+    requestAnimationFrame(frame);
+  }
+
+  $('btnPause').addEventListener('click', e => { paused = !paused; e.currentTarget.textContent = paused ? 'Resume' : 'Pause'; });
+  $('btnReset').addEventListener('click', () => start(def.id, true));
+
+  start(location.hash.slice(1) || 'wheel');
+  requestAnimationFrame(frame);
+})();
+</script>
