@@ -1,0 +1,1378 @@
+<title>Ant Maze Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: formicarium workbench. Preset rail | glass-case stage | lab-notebook panel. Single dark "soil" look by choice. */
+:root {
+  color-scheme: dark;
+  --bg: #15130f;
+  --panel: #1b1813;
+  --raise: #241f18;
+  --line: #342d23;
+  --fg: #ece4d6;
+  --muted: #a3967f;
+  --dim: #73695a;
+  --accent: #e0a43a;
+  --accent-ink: #1a1408;
+  --food: #7ed957;
+  --easy: #8cc275;
+  --medium: #d9a640;
+  --hard: #e3804c;
+  --extreme: #d65f86;
+  --exp: #62a6ea;
+  --display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --body: Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--body); }
+* { box-sizing: border-box; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 228px minmax(0, 1fr) 320px;
+  gap: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px;
+}
+
+/* ---------- preset rail ---------- */
+.rail { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 4px; }
+.brand { display: flex; flex-direction: column; gap: 2px; padding-bottom: 4px; }
+.brand h1 { margin: 0; font: 800 22px/1.1 var(--display); letter-spacing: -0.01em; }
+.brand p { margin: 0; color: var(--muted); font-size: 12.5px; }
+.group { display: flex; flex-direction: column; gap: 2px; }
+.group h2 { margin: 0 0 4px; font: 600 11px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--dim); display: flex; align-items: center; gap: 8px; }
+.group h2::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--chip); }
+.item { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; border-radius: 6px; border-left: 2px solid transparent; }
+.item:hover { background: var(--raise); }
+.item:focus-visible { outline: 2px solid var(--accent); }
+.item[aria-current="true"] { background: var(--raise); border-left-color: var(--chip); }
+.item b { font-weight: 600; font-size: 13.5px; }
+.item span { font: 11px/1.3 var(--mono); color: var(--dim); }
+.rail-select { display: none; }
+
+/* ---------- stage ---------- */
+.stage-col { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; }
+.title { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.title h2 { margin: 0; font: 800 26px/1.05 var(--display); letter-spacing: -0.015em; text-wrap: balance; }
+.chip { font: 600 10.5px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; padding: 4px 7px; border-radius: 4px; color: var(--accent-ink); background: var(--chip); }
+.title p { margin: 0; color: var(--muted); max-width: 70ch; text-wrap: pretty; }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font: 12px/1.3 var(--mono); color: var(--dim); }
+.facts b { color: var(--fg); font-weight: 600; }
+.toolbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--raise); border-radius: 6px; padding: 6px 11px; cursor: pointer; font-weight: 500; font-size: 13px; }
+.btn:hover { border-color: var(--dim); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; min-width: 74px; }
+select.btn { padding-right: 6px; }
+.stage { position: relative; flex: 1; min-height: 240px; border-radius: 10px; background: #0d0b08; border: 1px solid var(--line); overflow: hidden; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.legend-map { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--muted); }
+.legend-map i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+/* ---------- notebook panel ---------- */
+.panel { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 4px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.card h3 { margin: 0; font: 600 11px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.card h3 em { font-style: normal; color: var(--dim); letter-spacing: 0.04em; text-transform: none; }
+.status { font: 600 13px/1.3 var(--body); }
+.status.good { color: var(--food); }
+.cols { display: grid; gap: 8px; }
+.colony { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: baseline; }
+.colony .sw { width: 10px; height: 10px; border-radius: 2px; align-self: center; }
+.colony .nm { font-weight: 600; font-size: 13px; }
+.colony dl { grid-column: 2; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; }
+.colony dt { font: 10.5px/1.2 var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; }
+.colony dd { margin: 0; font: 600 13px/1.25 var(--mono); font-variant-numeric: tabular-nums; }
+.colony dd.ok { color: var(--food); }
+.chart-wrap { position: relative; }
+.chart-wrap canvas { width: 100%; height: 150px; display: block; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--muted); }
+.chart-legend i { display: inline-block; width: 12px; height: 2px; margin-right: 5px; vertical-align: 3px; }
+.chart-legend i.dash { background: repeating-linear-gradient(90deg, var(--muted) 0 3px, transparent 3px 6px) !important; }
+.tip { position: absolute; pointer-events: none; background: var(--raise); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: 11.5px/1.4 var(--mono); white-space: nowrap; color: var(--fg); z-index: 2; }
+.events { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); max-height: 150px; overflow-y: auto; }
+.events li { display: grid; grid-template-columns: 62px 1fr; gap: 6px; }
+.events time { font: 11px/1.6 var(--mono); color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
+.ctl { display: grid; gap: 3px; }
+.ctl label { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+.ctl label output { font: 11.5px/1.5 var(--mono); color: var(--muted); text-align: right; }
+.ctl input[type=range] { width: 100%; accent-color: var(--accent); }
+.ctl select { width: 100%; background: var(--raise); border: 1px solid var(--line); border-radius: 6px; padding: 5px 6px; }
+.ctl.locked { opacity: 0.55; }
+.ctl small { color: var(--dim); font-size: 11.5px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; }
+.checks label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+details.how summary { cursor: pointer; font: 600 11px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+details.how p { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; text-wrap: pretty; }
+details.how b { color: var(--fg); }
+.perf { font: 11px/1.3 var(--mono); color: var(--dim); }
+
+@media (max-width: 1100px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: 210px minmax(0, 1fr); }
+  .rail { max-height: 92vh; position: sticky; top: 14px; }
+  .panel { grid-column: 1 / -1; overflow: visible; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
+  .stage { flex: none; }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: static; max-height: none; overflow: visible; }
+  .group, .rail .brand p { display: none; }
+  .rail-select { display: block; width: 100%; background: var(--raise); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+  .title h2 { font-size: 22px; }
+}
+</style>
+
+<div class="app">
+  <nav class="rail" aria-label="Simulations">
+    <div class="brand">
+      <h1>Ant Maze Lab</h1>
+      <p>Ant colony optimisation, solving mazes one pheromone trail at a time.</p>
+    </div>
+    <select class="rail-select" id="railSelect" aria-label="Choose a simulation"></select>
+    <div id="menu" style="display:contents"></div>
+  </nav>
+
+  <main class="stage-col">
+    <div class="head">
+      <div class="title">
+        <div class="title-row"><h2 id="simName">Double Bridge</h2><span class="chip" id="simChip">Easy</span></div>
+        <p id="simBlurb"></p>
+        <div class="facts" id="facts"></div>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" id="playBtn" type="button">Pause</button>
+        <button class="btn" id="restartBtn" type="button" title="Same maze, fresh colony">Restart</button>
+        <button class="btn" id="newMazeBtn" type="button" title="Generate a new maze with a new seed">New maze</button>
+        <select class="btn" id="speedSel" aria-label="Simulation speed"></select>
+      </div>
+    </div>
+    <div class="stage" id="stage"><canvas id="cv"></canvas></div>
+    <div class="legend-map" id="mapLegend"></div>
+  </main>
+
+  <aside class="panel">
+    <section class="card">
+      <h3>Colony <em id="clock">step 0</em></h3>
+      <div class="status" id="status">Scouting the maze</div>
+      <div class="cols" id="colonies"></div>
+    </section>
+    <section class="card">
+      <h3>Route length over time <em>shorter is better</em></h3>
+      <div class="chart-legend" id="chartLegend"></div>
+      <div class="chart-wrap" id="chartWrap"><canvas id="chart" aria-label="Route length over time"></canvas><div class="tip" id="tip" hidden></div></div>
+    </section>
+    <section class="card">
+      <h3>Field notes</h3>
+      <ul class="events" id="events"></ul>
+    </section>
+    <section class="card">
+      <h3>Colony settings <em>apply live</em></h3>
+      <div class="cols" id="colonyCtl"></div>
+    </section>
+    <section class="card">
+      <h3>Maze settings <em>rebuilds maze</em></h3>
+      <div class="cols" id="mazeCtl"></div>
+      <div class="facts"><span>seed <b id="seedOut">0</b></span></div>
+    </section>
+    <section class="card">
+      <h3>Display</h3>
+      <div class="checks">
+        <label><input type="checkbox" id="optShow" checked> Shortest path</label>
+        <label><input type="checkbox" id="routeShow" checked> Colony route</label>
+        <label><input type="checkbox" id="antShow" checked> Ants</label>
+        <label><input type="checkbox" id="homeShow" checked> Home scent</label>
+      </div>
+      <div class="perf" id="perf"></div>
+      <details class="how">
+        <summary>How the ants solve it</summary>
+        <p><b>Searching ants</b> walk from the nest one cell per step. At each junction they pick a corridor in proportion to its pheromone raised to α, never step onto a cell they have already visited while an unvisited one is open, and back up out of dead ends. Each ant erases loops from its own path, so the path it carries is always a simple route.</p>
+        <p><b>Memory model</b> (classic ant colony optimisation): when an ant finds food it walks its route back to the nest, laying pheromone worth Q × 100 ÷ route length on every cell, multiplied by (best route so far ÷ this route)<sup>k</sup>. Shorter routes get thicker trails and are travelled more often, so they get reinforced faster. An <b>elitist share</b> of the colony's effort is also laid along the best route any ant has walked, so a lucky shortcut is not drowned out by habit.</p>
+        <p><b>Scent model</b> (closer to real ants): searching ants leave a home scent that weakens with every step since the nest. Ants carrying food climb the home scent back and leave a food scent that weakens with every step since the food. Neither model knows the map.</p>
+        <p><b>Evaporation</b> removes a fixed share of every trail each step, which lets the colony forget long detours and react when food runs out or walls move. The <b>colony route</b> is the shortest path through the strongest band of trail that still connects the nest to food.</p>
+      </details>
+    </section>
+  </aside>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   ENGINE: maze generators, BFS, colony (ant colony optimisation)
+   ===================================================================== */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shuffleArr(a, rng) {
+  for (let i = a.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+
+const LATTICE = { S: [12, 8], M: [20, 14], L: [32, 22], XL: [50, 34] };
+const CAVES = { S: [64, 42], M: [96, 64], L: [132, 88] };
+const FIELD = { S: [48, 30], M: [72, 46], L: [100, 64] };
+
+function bfs(W, N, g, src, dist, par) {
+  dist.fill(-1); if (par) par.fill(-1);
+  const q = new Int32Array(N); let h = 0, t = 0;
+  q[t++] = src; dist[src] = 0;
+  const offs = [1, -1, W, -W];
+  while (h < t) {
+    const c = q[h++], dc = dist[c] + 1;
+    for (let d = 0; d < 4; d++) {
+      const n = c + offs[d];
+      if (n < 0 || n >= N || !g[n] || dist[n] >= 0) continue;
+      dist[n] = dc; if (par) par[n] = c; q[t++] = n;
+    }
+  }
+  return dist;
+}
+
+class Maze {
+  constructor(W, H, g, nest, foods, kind) {
+    this.W = W; this.H = H; this.N = W * H; this.g = g; this.nest = nest; this.foods = foods; this.kind = kind;
+    this.dist = new Int32Array(this.N); this.par = new Int32Array(this.N);
+    this.recompute();
+  }
+  recompute() {
+    let open = 0; for (let i = 0; i < this.N; i++) open += this.g[i];
+    this.openCount = open;
+    bfs(this.W, this.N, this.g, this.nest, this.dist, this.par);
+    for (const f of this.foods) f.opt = this.dist[f.cell];
+  }
+  pathTo(cell) {
+    const pts = []; let c = cell;
+    if (this.dist[c] < 0) return pts;
+    while (c >= 0) { pts.push(c); c = this.par[c]; }
+    return pts.reverse();
+  }
+}
+
+/* ----- lattice mazes: cell (cx,cy) lives at grid (2cx+1, 2cy+1) ----- */
+function lattice(cw, ch) { const W = 2 * cw + 1, H = 2 * ch + 1; return { W, H, g: new Uint8Array(W * H), cw, ch }; }
+function cellAt(m, cx, cy) { return (2 * cy + 1) * m.W + 2 * cx + 1; }
+function cellNeighbors(m, c, out) {
+  const cx = c % m.cw, cy = (c / m.cw) | 0; out.length = 0;
+  if (cx > 0) out.push(c - 1); if (cx < m.cw - 1) out.push(c + 1);
+  if (cy > 0) out.push(c - m.cw); if (cy < m.ch - 1) out.push(c + m.cw);
+  return out;
+}
+function carveBetween(m, a, b) {
+  const ax = a % m.cw, ay = (a / m.cw) | 0, bx = b % m.cw, by = (b / m.cw) | 0;
+  m.g[(ay + by + 1) * m.W + (ax + bx + 1)] = 1;
+}
+function genBacktracker(cw, ch, rng) {
+  const m = lattice(cw, ch), vis = new Uint8Array(cw * ch), nb = [];
+  const s = (rng() * cw * ch) | 0; const st = [s]; vis[s] = 1; m.g[cellAt(m, s % cw, (s / cw) | 0)] = 1;
+  while (st.length) {
+    const c = st[st.length - 1];
+    cellNeighbors(m, c, nb);
+    let k = 0; for (const n of nb) if (!vis[n]) nb[k++] = n; nb.length = k;
+    if (!k) { st.pop(); continue; }
+    const n = nb[(rng() * k) | 0]; vis[n] = 1;
+    carveBetween(m, c, n); m.g[cellAt(m, n % cw, (n / cw) | 0)] = 1; st.push(n);
+  }
+  return m;
+}
+function genPrim(cw, ch, rng) {
+  const m = lattice(cw, ch), inM = new Uint8Array(cw * ch), inF = new Uint8Array(cw * ch), front = [], nb = [];
+  const add = (c) => {
+    inM[c] = 1; m.g[cellAt(m, c % cw, (c / cw) | 0)] = 1;
+    cellNeighbors(m, c, nb); for (const n of nb) if (!inM[n] && !inF[n]) { inF[n] = 1; front.push(n); }
+  };
+  add((rng() * cw * ch) | 0);
+  while (front.length) {
+    const i = (rng() * front.length) | 0, c = front[i];
+    front[i] = front[front.length - 1]; front.pop();
+    cellNeighbors(m, c, nb); const ins = nb.filter((n) => inM[n]);
+    carveBetween(m, c, ins[(rng() * ins.length) | 0]); add(c);
+  }
+  return m;
+}
+function openWalls(m, c) {
+  const x = 2 * (c % m.cw) + 1, y = 2 * ((c / m.cw) | 0) + 1, W = m.W;
+  return m.g[y * W + x + 1] + m.g[y * W + x - 1] + m.g[(y + 1) * W + x] + m.g[(y - 1) * W + x];
+}
+function braid(m, p, rng) {
+  const order = shuffleArr(Array.from({ length: m.cw * m.ch }, (_, i) => i), rng), nb = [];
+  for (const c of order) {
+    if (openWalls(m, c) !== 1 || rng() >= p) continue;
+    cellNeighbors(m, c, nb);
+    const closed = nb.filter((n) => { const ax = c % m.cw, ay = (c / m.cw) | 0, bx = n % m.cw, by = (n / m.cw) | 0; return !m.g[(ay + by + 1) * m.W + ax + bx + 1]; });
+    if (!closed.length) continue;
+    const dead = closed.filter((n) => openWalls(m, n) === 1);
+    const pool = dead.length ? dead : closed;
+    carveBetween(m, c, pool[(rng() * pool.length) | 0]);
+  }
+}
+function carveRooms(m, count, rng) {
+  for (let k = 0; k < count; k++) {
+    const rw = 2 + ((rng() * 3) | 0), rh = 2 + ((rng() * 2) | 0);
+    const x = (rng() * (m.cw - rw)) | 0, y = (rng() * (m.ch - rh)) | 0;
+    for (let gy = 2 * y + 1; gy <= 2 * (y + rh) - 1; gy++)
+      for (let gx = 2 * x + 1; gx <= 2 * (x + rw) - 1; gx++) m.g[gy * m.W + gx] = 1;
+  }
+}
+/* Corridors k cells wide, walls stay 1 cell thick. */
+function widen(m, k) {
+  const { W, H, g } = m;
+  const ox = [], wx = [], oy = [], wy = [];
+  let acc = 0; for (let x = 0; x < W; x++) { wx[x] = x % 2 ? k : 1; ox[x] = acc; acc += wx[x]; } const NW = acc;
+  acc = 0; for (let y = 0; y < H; y++) { wy[y] = y % 2 ? k : 1; oy[y] = acc; acc += wy[y]; } const NH = acc;
+  const ng = new Uint8Array(NW * NH);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!g[y * W + x]) continue;
+    for (let yy = 0; yy < wy[y]; yy++) for (let xx = 0; xx < wx[x]; xx++) ng[(oy[y] + yy) * NW + ox[x] + xx] = 1;
+  }
+  const map = (cell) => { const x = cell % W, y = (cell / W) | 0; return (oy[y] + (wy[y] >> 1)) * NW + ox[x] + (wx[x] >> 1); };
+  return { W: NW, H: NH, g: ng, map };
+}
+function largestComponent(W, H, g) {
+  const N = W * H, lab = new Int32Array(N).fill(-1), dist = new Int32Array(N);
+  let best = -1, bestSize = 0, id = 0;
+  for (let i = 0; i < N; i++) {
+    if (!g[i] || lab[i] >= 0) continue;
+    bfs(W, N, g, i, dist, null);
+    let size = 0; for (let j = 0; j < N; j++) if (dist[j] >= 0) { lab[j] = id; size++; }
+    if (size > bestSize) { bestSize = size; best = id; }
+    id++;
+  }
+  for (let i = 0; i < N; i++) if (g[i] && lab[i] !== best) g[i] = 0;
+}
+function borderWalls(W, H, g) {
+  for (let x = 0; x < W; x++) { g[x] = 0; g[(H - 1) * W + x] = 0; }
+  for (let y = 0; y < H; y++) { g[y * W] = 0; g[y * W + W - 1] = 0; }
+}
+function genCaves(W, H, fill, rng) {
+  let g = new Uint8Array(W * H);
+  for (let i = 0; i < g.length; i++) g[i] = rng() < fill ? 0 : 1;
+  borderWalls(W, H, g);
+  for (let it = 0; it < 5; it++) {
+    const ng = new Uint8Array(W * H);
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      let walls = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!g[(y + dy) * W + x + dx]) walls++;
+      ng[y * W + x] = walls >= 5 ? 0 : 1;
+    }
+    g = ng; borderWalls(W, H, g);
+  }
+  largestComponent(W, H, g);
+  let nest = -1, bs = Infinity;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x; if (!g[i]) continue;
+    const s = x + Math.abs(y - H / 2) * 0.7; if (s < bs) { bs = s; nest = i; }
+  }
+  const dist = bfs(W, W * H, g, nest, new Int32Array(W * H), null);
+  let food = nest; for (let i = 0; i < dist.length; i++) if (dist[i] > dist[food]) food = i;
+  return { W, H, g, nest, food };
+}
+function genField(W, H, density, rng) {
+  const nest = ((H / 2) | 0) * W + 3, food = ((H / 2) | 0) * W + W - 4;
+  const dist = new Int32Array(W * H);
+  for (let tries = 0; tries < 40; tries++) {
+    const g = new Uint8Array(W * H).fill(1); borderWalls(W, H, g);
+    let placed = 0; const target = density * W * H;
+    while (placed < target) {
+      const w = 1 + ((rng() * 4) | 0), h = 1 + ((rng() * 4) | 0);
+      const x = 1 + ((rng() * (W - 2 - w)) | 0), y = 1 + ((rng() * (H - 2 - h)) | 0);
+      for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) g[yy * W + xx] = 0;
+      placed += w * h;
+    }
+    for (const c of [nest, food]) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const x = (c % W) + dx, y = ((c / W) | 0) + dy;
+      if (x > 0 && y > 0 && x < W - 1 && y < H - 1) g[y * W + x] = 1;
+    }
+    bfs(W, W * H, g, nest, dist, null);
+    if (dist[food] >= 0) { largestComponent(W, H, g); return { W, H, g, nest, food }; }
+  }
+  throw new Error("field: no connected layout");
+}
+function genRings(R, gaps, rng) {
+  const N = 4 * R + 3, g = new Uint8Array(N * N);
+  const dd = (x, y) => Math.min(x, y, N - 1 - x, N - 1 - y);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) g[y * N + x] = dd(x, y) % 2;
+  const ring = (d, corners) => {
+    const out = [], a = d, b = N - 1 - d;
+    for (let x = a; x <= b; x++) { out.push(a * N + x); out.push(b * N + x); }
+    for (let y = a + 1; y < b; y++) { out.push(y * N + a); out.push(y * N + b); }
+    return corners ? out : out.filter((i) => { const x = i % N, y = (i / N) | 0; return !((x === a || x === b) && (y === a || y === b)); });
+  };
+  const gapSet = new Set();
+  for (let d = 2; d <= 2 * R; d += 2) {
+    const cells = shuffleArr(ring(d, false), rng);
+    for (let k = 0; k < Math.min(gaps, cells.length); k++) { g[cells[k]] = 1; gapSet.add(cells[k]); }
+  }
+  const nest = 1 * N + 1;
+  for (let d = 1; d <= 2 * R - 1; d += 2) {
+    const cand = shuffleArr(ring(d, true), rng).filter((i) => i !== nest && ![1, -1, N, -N].some((o) => gapSet.has(i + o)));
+    if (cand.length) g[cand[0]] = 0;
+  }
+  const food = ((N - 1) / 2) * N + (N - 1) / 2;
+  return { W: N, H: N, g, nest, food };
+}
+function genBridge(ratio, t) {
+  const mid = 10, u = 6, Ax = 12, span = 48, Bx = Ax + span, W = Bx + 13;
+  const step = 2 * t + 6, z = Math.floor((span - 4) / step);
+  const extra = Math.max(0, (ratio - 1) * (2 * u + span));
+  const amp = ratio > 1.001 ? Math.max(2, Math.round(extra / (2 * z))) : 0;
+  const y0 = mid + u, H = y0 + amp + 5;
+  const g = new Uint8Array(W * H);
+  const lo = (t - 1) >> 1, hi = t - 1 - lo;
+  const dot = (x, y) => { for (let yy = y - lo; yy <= y + hi; yy++) for (let xx = x - lo; xx <= x + hi; xx++) if (xx > 0 && yy > 0 && xx < W - 1 && yy < H - 1) g[yy * W + xx] = 1; };
+  const line = (x0, y0_, x1, y1) => {
+    const dx = Math.sign(x1 - x0), dy = Math.sign(y1 - y0_); let x = x0, y = y0_;
+    dot(x, y); while (x !== x1 || y !== y1) { x += dx; y += dy; dot(x, y); }
+  };
+  const poly = (pts) => { for (let i = 1; i < pts.length; i++) line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]); };
+  poly([[3, mid], [Ax, mid]]); poly([[Bx, mid], [W - 4, mid]]);
+  poly([[Ax, mid], [Ax, mid - u], [Bx, mid - u], [Bx, mid]]);
+  if (amp === 0) poly([[Ax, mid], [Ax, y0], [Bx, y0], [Bx, mid]]);
+  else {
+    const x0 = Ax + Math.floor((span - z * step) / 2);
+    const pts = [[Ax, mid], [Ax, y0], [x0, y0]];
+    for (let i = 0; i < z; i++) {
+      const xa = x0 + i * step, xb = xa + step / 2;
+      pts.push([xa, y0 + amp], [xb, y0 + amp], [xb, y0], [xa + step, y0]);
+    }
+    pts.push([Bx, y0], [Bx, mid]); poly(pts);
+  }
+  return { W, H, g, nest: mid * W + 3, food: mid * W + W - 4 };
+}
+
+const FOOD_NAMES = ["Pile A", "Pile B", "Pile C"];
+function buildMaze(spec, seed) {
+  const rng = mulberry32(seed);
+  let out, kind = spec.type;
+  switch (spec.type) {
+    case "perfect": case "prim": case "braid": case "rooms": {
+      const [cw, ch] = LATTICE[spec.size];
+      const m = spec.type === "prim" ? genPrim(cw, ch, rng) : genBacktracker(cw, ch, rng);
+      if (spec.loops) braid(m, spec.loops, rng);
+      if (spec.type === "rooms") carveRooms(m, spec.rooms, rng);
+      const w = widen(m, spec.width || 1);
+      out = { W: w.W, H: w.H, g: w.g, nest: w.map(cellAt(m, 0, 0)), food: w.map(cellAt(m, cw - 1, ch - 1)) };
+      break;
+    }
+    case "caves": { const [W, H] = CAVES[spec.size]; out = genCaves(W, H, spec.fill, rng); break; }
+    case "field": { const [W, H] = FIELD[spec.size]; out = genField(W, H, spec.density, rng); break; }
+    case "rings": out = genRings(spec.rings, spec.gaps, rng); break;
+    case "bridge": out = genBridge(spec.ratio, spec.width || 2); break;
+    default: throw new Error("unknown maze " + spec.type);
+  }
+  const maze = new Maze(out.W, out.H, out.g, out.nest, [{ cell: out.food, amount: Infinity, name: "Food" }], kind);
+  if (spec.multi) {
+    // three piles: near and middle piles are finite, the far one never runs out
+    let far = maze.foods[0].cell, max = maze.dist[far];
+    for (let i = 0; i < maze.N; i++) if (maze.dist[i] > max) { max = maze.dist[i]; far = i; }
+    const pick = (frac, avoid) => {
+      let best = -1, bd = Infinity; const want = Math.round(max * frac);
+      for (let i = 0; i < maze.N; i++) {
+        if (maze.dist[i] < 0 || avoid.includes(i)) continue;
+        const d = Math.abs(maze.dist[i] - want) + rng() * 0.5; if (d < bd) { bd = d; best = i; }
+      }
+      return best;
+    };
+    const near = pick(0.3, [far]); const midc = pick(0.6, [far, near]);
+    maze.foods = [
+      { cell: near, amount: spec.multi.near, name: FOOD_NAMES[0] },
+      { cell: midc, amount: spec.multi.mid, name: FOOD_NAMES[1] },
+      { cell: far, amount: Infinity, name: FOOD_NAMES[2] },
+    ];
+    maze.recompute();
+  }
+  if (maze.N >= 65535) throw new Error("maze too large");
+  return maze;
+}
+
+/* ----- the colony ----- */
+const TAU0 = 0.05, TAUMAX = 1e9, SCENT_K = 0.99, SEEN = 65535, MEM_BUDGET = 8e6;
+
+class Colony {
+  constructor(maze, P, seed, color, label) {
+    this.m = maze; this.P = P; this.color = color; this.label = label; this.rng = mulberry32(seed);
+    const N = maze.N;
+    this.tau = new Float32Array(N); this.food = new Float32Array(N); this.home = new Float32Array(N);
+    this.vis = new Int32Array(N); this.stamp = 0;
+    this.nb = new Int32Array(4); this.sn = new Uint8Array(4); this.ws = new Float64Array(4);
+    this.offs = new Int32Array([1, -1, maze.W, -maze.W]);
+    this.onEvent = null;
+    this.left = maze.foods.map((f) => f.amount);
+    this.bestPer = maze.foods.map(() => Infinity);
+    this.bestPath = maze.foods.map(() => null);
+    this.foodAt = new Int16Array(N).fill(-1);
+    maze.foods.forEach((f, i) => (this.foodAt[f.cell] = i));
+    this.t = 0; this.trips = 0; this.delivered = 0; this.lost = 0; this.best = Infinity;
+    this.firstAt = -1; this.convAt = -1; this.route = null; this.onOpt = false;
+    this.allocAnts();
+  }
+  allocAnts() {
+    const N = this.m.N;
+    this.nA = Math.max(1, Math.min(this.P.ants, Math.floor(MEM_BUDGET / N)));
+    this.clamped = this.nA < this.P.ants;
+    const n = this.nA;
+    this.pos = new Int32Array(n); this.from = new Int32Array(n); this.state = new Uint8Array(n).fill(2);
+    this.steps = new Int32Array(n); this.plen = new Int32Array(n);
+    this.str = new Float32Array(n); this.dep = new Float32Array(n);
+    this.mem = new Uint16Array(n * N); this.path = new Uint16Array(n * N);
+    this.pos.fill(this.m.nest); this.from.fill(this.m.nest);
+    this.released = 0;
+  }
+  emit(msg) { if (this.onEvent) this.onEvent(this, msg); }
+  reset(a) {
+    const N = this.m.N, base = a * N, nest = this.m.nest;
+    this.pos[a] = nest; this.from[a] = nest; this.state[a] = 0; this.steps[a] = 0; this.str[a] = 1;
+    this.mem.fill(0, base, base + N);
+    this.path[base] = nest; this.plen[a] = 1; this.mem[base + nest] = 1;
+    if (this.P.model === "scent" && this.home[nest] < 1) this.home[nest] = 1;
+  }
+  arrive(a, fi, c) {
+    const L = this.plen[a] - 1, f = this.m.foods[fi];
+    this.trips++;
+    if (L < this.best) this.best = L;
+    if (L < this.bestPer[fi]) {
+      this.bestPer[fi] = L;
+      const base = a * this.m.N; this.bestPath[fi] = this.path.slice(base, base + L + 1);
+    }
+    if (this.firstAt < 0) { this.firstAt = this.t; this.emit(`First ant found ${f.name === "Food" ? "the food" : f.name} after ${this.t.toLocaleString()} steps, route ${L}`); }
+    if (Number.isFinite(this.left[fi])) {
+      this.left[fi]--;
+      if (this.left[fi] <= 0) { this.foodAt[f.cell] = -1; this.emit(`${f.name} is used up`); }
+    }
+    this.state[a] = 1; this.steps[a] = 0;
+    if (this.P.model === "scent") {
+      const N = this.m.N, base = a * N;
+      this.str[a] = 1; this.mem.fill(0, base, base + N); this.mem[base + c] = SEEN;
+    } else {
+      // Ant System deposit Q/L, sharpened by how close this route is to the best one found to this pile
+      const Lc = Math.max(1, L);
+      this.dep[a] = (this.P.Q * 100) / Lc * Math.pow(this.bestPer[fi] / Lc, this.P.bias || 0);
+    }
+  }
+  deliver(a) { this.delivered++; this.reset(a); }
+
+  tick() {
+    const P = this.P, m = this.m, g = m.g, N = m.N, nest = m.nest;
+    const mem = this.mem, path = this.path, pos = this.pos, from = this.from, st = this.state;
+    const steps = this.steps, plen = this.plen, str = this.str, dep = this.dep;
+    const tau = this.tau, fo = this.food, ho = this.home, foodAt = this.foodAt, left = this.left, rng = this.rng;
+    const offs = this.offs, nb = this.nb, sn = this.sn, ws = this.ws;
+    const memModel = P.model !== "scent";
+    const ev = 1 - P.rho;
+    // evaporate; flush near-zero values so the floats never go denormal (which is very slow)
+    if (memModel) { for (let i = 0; i < N; i++) { const v = tau[i] * ev; tau[i] = v > 1e-12 ? v : 0; } }
+    else { for (let i = 0; i < N; i++) { const f = fo[i] * ev, h = ho[i] * ev; fo[i] = f > 1e-25 ? f : 0; ho[i] = h > 1e-25 ? h : 0; } }
+    if (memModel && P.elite > 0) {
+      // elitist reinforcement: a share of the colony's effort always goes to the best route found so far
+      let fi = -1;
+      for (let k = 0; k < left.length; k++) if (left[k] > 0 && this.bestPath[k] && (fi < 0 || this.bestPer[k] < this.bestPer[fi])) fi = k;
+      if (fi >= 0) {
+        const bp = this.bestPath[fi], L = bp.length - 1, amt = (P.elite * this.nA * P.Q * 100) / (2 * L * L);
+        for (let k = 0; k < bp.length; k++) tau[bp[k]] += amt;
+      }
+    }
+    if (this.released < this.nA) {
+      const k = Math.max(1, Math.ceil(this.nA / 90));
+      for (let j = 0; j < k && this.released < this.nA; j++) this.reset(this.released++);
+    }
+    const alpha = P.alpha, eps = P.eps;
+    const maxTrip = Math.max(60, Math.round(P.maxTrip * m.openCount));
+
+    for (let a = 0, nA = this.nA; a < nA; a++) {
+      const s = st[a]; if (s === 2) continue;
+      const c = pos[a]; from[a] = c;
+      const base = a * N;
+      let cnt = 0, unseen = 0;
+
+      if (s === 0) {
+        const fi = foodAt[c];
+        if (fi >= 0 && left[fi] > 0) { this.arrive(a, fi, c); continue; }
+        for (let d = 0; d < 4; d++) {
+          const n = c + offs[d]; if (!g[n]) continue;
+          nb[cnt] = n; const seen = mem[base + n] !== 0; sn[cnt] = seen ? 1 : 0; if (!seen) unseen++; cnt++;
+        }
+        if (!cnt) continue;
+        let n = -1;
+        if (!unseen) {                              // dead end or fully explored: back up
+          const L = plen[a];
+          n = L >= 2 && rng() >= eps ? path[base + L - 2] : nb[(rng() * cnt) | 0];
+        } else if (rng() < eps) {                   // random exploration
+          let k = (rng() * unseen) | 0;
+          for (let i = 0; i < cnt; i++) if (!sn[i] && k-- === 0) { n = nb[i]; break; }
+        } else if (memModel) {                      // roulette on pheromone^alpha
+          let tot = 0;
+          for (let i = 0; i < cnt; i++) {
+            if (sn[i]) { ws[i] = 0; continue; }
+            const tv = TAU0 + tau[nb[i]];
+            const w = alpha === 1 ? tv : Math.pow(tv, alpha);
+            ws[i] = w; tot += w; n = nb[i];
+          }
+          let r = rng() * tot;
+          for (let i = 0; i < cnt; i++) { if (!ws[i]) continue; r -= ws[i]; if (r <= 0) { n = nb[i]; break; } }
+        } else {                                    // scent: climb the food scent
+          let bv = 1e-9, ties = 0;
+          for (let i = 0; i < cnt; i++) {
+            if (sn[i]) continue;
+            const v = fo[nb[i]];
+            if (v > bv * 1.000001) { bv = v; n = nb[i]; ties = 1; }
+            else if (n >= 0 && v >= bv && rng() * ++ties < 1) n = nb[i];
+          }
+          if (n < 0) { let k = (rng() * unseen) | 0; for (let i = 0; i < cnt; i++) if (!sn[i] && k-- === 0) { n = nb[i]; break; } }
+        }
+        // move, erasing any loop from the carried path
+        const v = mem[base + n];
+        if (v !== 0 && v !== SEEN) {
+          let L = plen[a]; const keep = v;
+          while (L > keep) { L--; mem[base + path[base + L]] = SEEN; }
+          plen[a] = L;
+        } else { const L = plen[a]; path[base + L] = n; mem[base + n] = L + 1; plen[a] = L + 1; }
+        pos[a] = n;
+        if (!memModel) { const sv = (str[a] *= SCENT_K); if (sv > ho[n]) ho[n] = sv; }
+        if (++steps[a] > maxTrip) { this.lost++; this.reset(a); }
+      } else if (memModel) {                        // carrying food: retrace path, lay pheromone
+        const nv = tau[c] + dep[a]; tau[c] = nv > TAUMAX ? TAUMAX : nv;
+        const L = plen[a];
+        if (L <= 1) { this.deliver(a); continue; }
+        plen[a] = L - 1; pos[a] = path[base + L - 2];
+      } else {                                      // carrying food: climb home scent, lay food scent
+        if (c === nest) { this.deliver(a); continue; }
+        const sv = str[a]; if (sv > fo[c]) fo[c] = sv; str[a] = sv * SCENT_K;
+        for (let d = 0; d < 4; d++) {
+          const n = c + offs[d]; if (!g[n]) continue;
+          nb[cnt] = n; const seen = mem[base + n] !== 0; sn[cnt] = seen ? 1 : 0; if (!seen) unseen++; cnt++;
+        }
+        if (!cnt) continue;
+        let n = -1;
+        if (rng() < eps) n = nb[(rng() * cnt) | 0];
+        else {
+          let bv = -1;
+          for (let i = 0; i < cnt; i++) { if (unseen && sn[i]) continue; const hv = ho[nb[i]]; if (hv > bv || (hv === bv && rng() < 0.5)) { bv = hv; n = nb[i]; } }
+        }
+        mem[base + n] = SEEN; pos[a] = n;
+        if (++steps[a] > maxTrip) { this.lost++; this.reset(a); }
+      }
+    }
+    this.t++;
+  }
+
+  /* The colony's current answer: find the strongest trail level that still links the nest to live food
+     (a bottleneck search), then take the shortest path through the cells at or above that level. */
+  routeBfs(theta, T) {
+    const m = this.m, g = m.g, N = m.N, offs = this.offs, vis = this.vis, par = this.rpar, q = this.rq;
+    const stamp = ++this.stamp; let h = 0, t = 0;
+    q[t++] = m.nest; vis[m.nest] = stamp; par[m.nest] = -1;
+    while (h < t) {
+      const c = q[h++];
+      const fi = this.foodAt[c];
+      if (fi >= 0 && this.left[fi] > 0) return c;
+      for (let d = 0; d < 4; d++) {
+        const n = c + offs[d];
+        if (!g[n] || vis[n] === stamp) continue;
+        if (T[n] < theta && !(this.foodAt[n] >= 0)) continue;
+        vis[n] = stamp; par[n] = c; q[t++] = n;
+      }
+    }
+    return -1;
+  }
+  computeRoute() {
+    const m = this.m, N = m.N, T = this.P.model === "scent" ? this.food : this.tau;
+    if (!this.rpar) { this.rpar = new Int32Array(N); this.rq = new Int32Array(N); }
+    const floor = this.P.model === "scent" ? 1e-7 : TAU0 * 0.05;
+    let mx = 0; for (let i = 0; i < N; i++) if (T[i] > mx) mx = T[i];
+    if (mx <= floor || this.routeBfs(floor, T) < 0) return null;
+    let lo = Math.log(floor), hi = Math.log(mx);
+    for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2; if (this.routeBfs(Math.exp(mid), T) >= 0) lo = mid; else hi = mid; }
+    const end = this.routeBfs(Math.exp(lo), T);
+    if (end < 0) return null;
+    const pts = []; for (let c = end; c >= 0; c = this.rpar[c]) pts.push(c);
+    pts.reverse();
+    return { pts, len: pts.length - 1, end };
+  }
+  updateRoute() {
+    const r = this.computeRoute(); this.route = r;
+    this.onOpt = !!r && r.len <= Math.ceil(this.m.dist[r.end] * 1.02);
+    if (this.onOpt && this.convAt < 0) { this.convAt = this.t; this.emit(`Trail matches the shortest path (${r.len}) at step ${this.t.toLocaleString()}`); }
+  }
+  liveOpt() {
+    let best = Infinity;
+    this.m.foods.forEach((f, i) => { if (this.left[i] > 0 && f.opt >= 0 && f.opt < best) best = f.opt; });
+    return best;
+  }
+  wallClosed(cell) {
+    this.tau[cell] = 0; this.food[cell] = 0; this.home[cell] = 0;
+    const N = this.m.N;
+    for (let a = 0; a < this.nA; a++) {
+      if (this.state[a] === 2) continue;
+      const v = this.mem[a * N + cell];
+      if (this.pos[a] === cell || (v !== 0 && v !== SEEN)) this.reset(a);
+    }
+    this.convAt = -1; this.best = Infinity; this.bestPer.fill(Infinity); this.bestPath.fill(null);
+  }
+}
+
+/* Moves one wall on the colony's current route, then reopens walls until the food is reachable again. */
+function shiftWall(maze, route, rng) {
+  const W = maze.W, g = maze.g, N = maze.N;
+  if (!route || route.pts.length < 16) return null;
+  const pts = route.pts.slice(6, -6).filter((c) => (g[c + 1] + g[c - 1] + g[c + W] + g[c - W]) === 2);
+  if (!pts.length) return null;
+  const cell = pts[(rng() * pts.length) | 0];
+  g[cell] = 0;
+  const cand = [];
+  for (let y = 1; y < maze.H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x; if (g[i] || i === cell) continue;
+    if ((g[i - 1] && g[i + 1] && !g[i - W] && !g[i + W]) || (g[i - W] && g[i + W] && !g[i - 1] && !g[i + 1])) cand.push(i);
+  }
+  shuffleArr(cand, rng);
+  const dist = new Int32Array(N); const target = maze.foods[0].cell;
+  let opened = 0;
+  for (const i of cand) {
+    bfs(W, N, g, maze.nest, dist, null);
+    if (dist[target] >= 0 && opened > 0) break;
+    g[i] = 1; opened++;
+  }
+  maze.recompute();
+  return { closed: cell, opened };
+}
+
+/* =====================================================================
+   PRESETS
+   ===================================================================== */
+const MEM = { model: "memory", ants: 200, rho: 0.002, Q: 1, alpha: 2, bias: 3, elite: 0.25, eps: 0.02, maxTrip: 3 };
+const GROUPS = [
+  ["easy", "Easy", "var(--easy)"], ["medium", "Medium", "var(--medium)"], ["hard", "Hard", "var(--hard)"],
+  ["extreme", "Extreme", "var(--extreme)"], ["exp", "Experiments", "var(--exp)"],
+];
+const PRESETS = [
+  { id: "double-bridge", name: "Double Bridge", diff: "easy", speed: 2, seed: 11,
+    blurb: "The classic Argentine-ant experiment: two bridges between nest and food, one twice as long. Pheromone builds up faster on the short one and the colony switches over.",
+    maze: { type: "bridge", ratio: 2, width: 1 }, colony: { ...MEM, ants: 120, rho: 0.004, alpha: 2 } },
+  { id: "equal-bridges", name: "Equal Bridges", diff: "easy", speed: 2, seed: 12,
+    blurb: "Both bridges are the same length. Random early traffic tips the balance, and positive feedback makes the colony commit to one side. Restart to see it pick differently.",
+    maze: { type: "bridge", ratio: 1, width: 1 }, colony: { ...MEM, ants: 120, rho: 0.003, alpha: 2.5 } },
+  { id: "open-field", name: "Open Field", diff: "easy", speed: 2, seed: 13,
+    blurb: "Scattered rocks on open ground, solved with the scent model. Watch the food scent straighten into a near-direct line around the obstacles.",
+    maze: { type: "field", size: "M", density: 0.18 }, colony: { ...MEM, model: "scent", ants: 300, rho: 0.001, eps: 0.04 } },
+  { id: "braided", name: "Braided Maze", diff: "medium", speed: 4, seed: 21,
+    blurb: "A maze with half its dead ends knocked through, so there are many loops and many routes of different lengths. The colony has to find the shortest one.",
+    maze: { type: "braid", size: "M", width: 1, loops: 0.5 }, colony: { ...MEM } },
+  { id: "rooms", name: "Rooms & Halls", diff: "medium", speed: 4, seed: 22,
+    blurb: "Open chambers connected by wide corridors. Inside rooms the trail can cut corners, so the shortest path is a diagonal staircase.",
+    maze: { type: "rooms", size: "M", width: 2, rooms: 9 }, colony: { ...MEM, ants: 250 } },
+  { id: "caves", name: "Cave System", diff: "medium", speed: 4, seed: 23,
+    blurb: "Organic caverns grown with a cellular automaton. The food sits at the cave cell farthest from the nest.",
+    maze: { type: "caves", size: "M", fill: 0.45 }, colony: { ...MEM, ants: 300, rho: 0.0015 } },
+  { id: "foraging", name: "Foraging Run", diff: "medium", speed: 4, seed: 24,
+    blurb: "Three food piles. The near and middle piles run out, so the colony exploits the closest food first, then has to forget that trail and reroute.",
+    maze: { type: "braid", size: "M", width: 1, loops: 0.4, multi: { near: 60, mid: 150 } }, colony: { ...MEM, ants: 250, rho: 0.004 } },
+  { id: "perfect", name: "Perfect Maze", diff: "hard", speed: 8, seed: 31,
+    blurb: "A depth-first backtracker maze: exactly one route, long winding corridors and deep dead ends. Finding it at all is the hard part.",
+    maze: { type: "perfect", size: "L", width: 1 }, colony: { ...MEM, ants: 300, rho: 0.0008, maxTrip: 4 } },
+  { id: "prim", name: "Prim's Thicket", diff: "hard", speed: 8, seed: 32,
+    blurb: "Prim's algorithm grows a maze full of short branching dead ends. Corridors are short but every junction is a gamble.",
+    maze: { type: "prim", size: "L", width: 1 }, colony: { ...MEM, ants: 300, rho: 0.0008, maxTrip: 4 } },
+  { id: "rings", name: "Ring Labyrinth", diff: "hard", speed: 8, seed: 33,
+    blurb: "Food at the centre of nested rings. Each ring has one gap and one blocked spot, so the ants have to choose the right way around every lap.",
+    maze: { type: "rings", rings: 8, gaps: 1 }, colony: { ...MEM, ants: 300, rho: 0.001, maxTrip: 4 } },
+  { id: "shifting", name: "Shifting Walls", diff: "hard", speed: 8, seed: 34,
+    blurb: "Every few thousand steps a wall drops onto the colony's current route and another one opens somewhere else. Evaporation decides how quickly the colony adapts.",
+    maze: { type: "braid", size: "M", width: 1, loops: 0.6, shift: 3000 }, colony: { ...MEM, ants: 250, rho: 0.004 } },
+  { id: "giant-braid", name: "Giant Braid", diff: "extreme", speed: 16, seed: 41,
+    blurb: "A 50 × 34 braided maze with thousands of routes. Slow evaporation keeps faint early trails alive long enough to be improved.",
+    maze: { type: "braid", size: "XL", width: 1, loops: 0.35 }, colony: { ...MEM, ants: 500, rho: 0.0006, maxTrip: 4 } },
+  { id: "deep-labyrinth", name: "Deep Labyrinth", diff: "extreme", speed: 32, seed: 42,
+    blurb: "A 50 × 34 perfect maze. The single route is hundreds of cells long, so pheromone has to survive a very long round trip.",
+    maze: { type: "perfect", size: "XL", width: 1 }, colony: { ...MEM, ants: 600, rho: 0.0003, maxTrip: 5 } },
+  { id: "labyrinth-core", name: "Labyrinth Core", diff: "extreme", speed: 32, seed: 43,
+    blurb: "Fourteen nested rings with one gap each. Every wrong choice of direction costs a full lap.",
+    maze: { type: "rings", rings: 14, gaps: 1 }, colony: { ...MEM, ants: 500, rho: 0.0004, maxTrip: 5 } },
+  { id: "evaporation", name: "Evaporation Duel", diff: "exp", speed: 4, seed: 51,
+    blurb: "Four colonies on the same braided maze, differing only in evaporation. Too slow and old detours never fade; too fast and trails vanish before they are reinforced.",
+    maze: { type: "braid", size: "M", width: 1, loops: 0.5 }, colony: { ...MEM, ants: 150 },
+    vary: { key: "rho", values: [0.0003, 0.0015, 0.006, 0.024] } },
+  { id: "greed", name: "Greed vs Curiosity", diff: "exp", speed: 4, seed: 52,
+    blurb: "Trail weight α decides how strongly ants prefer stronger trails. Low α keeps exploring; high α locks in early, sometimes on a detour.",
+    maze: { type: "braid", size: "M", width: 1, loops: 0.6 }, colony: { ...MEM, ants: 150 },
+    vary: { key: "alpha", values: [0.5, 1, 2, 4] } },
+  { id: "swarm", name: "Swarm Size", diff: "exp", speed: 4, seed: 53,
+    blurb: "Same maze, same rules, different colony sizes. More ants find the food sooner and lay trails faster, with diminishing returns.",
+    maze: { type: "braid", size: "M", width: 1, loops: 0.5 }, colony: { ...MEM },
+    vary: { key: "ants", values: [25, 100, 400, 1000] } },
+  { id: "memory-scent", name: "Memory vs Scent", diff: "exp", speed: 4, seed: 54,
+    blurb: "Classic ant colony optimisation, where ants retrace their own route, against two-scent ants that navigate by smell alone.",
+    maze: { type: "caves", size: "M", fill: 0.45 }, colony: { ...MEM, ants: 300, rho: 0.0015 },
+    vary: { key: "model", values: ["memory", "scent"] } },
+  { id: "exploration", name: "Exploration Rate", diff: "exp", speed: 4, seed: 55,
+    blurb: "The share of moves made at random, ignoring pheromone. A little randomness finds shortcuts; a lot keeps the colony wandering.",
+    maze: { type: "rooms", size: "M", width: 2, rooms: 9 }, colony: { ...MEM, ants: 200 },
+    vary: { key: "eps", values: [0, 0.02, 0.08, 0.25] } },
+  { id: "short-route-bias", name: "Short-Route Bias", diff: "exp", speed: 4, seed: 56,
+    blurb: "Plain Ant System lays Q ÷ length, which barely separates a 92-step route from a 136-step one. Scaling each deposit by (best route ÷ this route)^k, as Max-Min Ant System does, makes the colony far pickier. Elitism is off here to isolate the effect.",
+    maze: { type: "braid", size: "M", width: 1, loops: 0.6 }, colony: { ...MEM, ants: 150, elite: 0 },
+    vary: { key: "bias", values: [0, 1, 3, 6] } },
+  { id: "elitist", name: "Elitist Ants", diff: "exp", speed: 8, seed: 57,
+    blurb: "Without help, a colony on a big braided maze locks onto the first decent route. Elitist reinforcement keeps laying pheromone on the best route anyone has walked, so later discoveries can take over.",
+    maze: { type: "braid", size: "L", width: 1, loops: 0.4 }, colony: { ...MEM, ants: 300, rho: 0.001 },
+    vary: { key: "elite", values: [0, 0.1, 0.25, 1] } },
+];
+
+const MAZE_LABEL = { bridge: "Double bridge", field: "Open field", braid: "Braided maze", rooms: "Rooms & corridors", caves: "Cellular caves", perfect: "Backtracker maze", prim: "Prim's maze", rings: "Ring labyrinth" };
+const halfLife = (rho) => Math.round(Math.log(2) / -Math.log(1 - rho));
+const VARY_FMT = {
+  rho: (v) => `evaporation ${(v * 100).toFixed(v < 0.001 ? 3 : 2)}%`,
+  alpha: (v) => `α = ${v}`,
+  ants: (v) => `${v} ants`,
+  model: (v) => (v === "scent" ? "Scent model" : "Memory model"),
+  eps: (v) => `${Math.round(v * 100)}% random moves`,
+  bias: (v) => (v ? `bias k = ${v}` : "no bias (Ant System)"),
+  elite: (v) => (v ? `${Math.round(v * 100)}% elitist` : "no elitism"),
+};
+if (typeof module !== "undefined") module.exports = { buildMaze, Colony, PRESETS, shiftWall, mulberry32, LATTICE };
+</script>
+
+<script>
+"use strict";
+/* =====================================================================
+   SHELL: UI, rendering, chart
+   ===================================================================== */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const SERIES = ["#338ced", "#e76624", "#00a888", "#d28e05"];
+  const SINGLE_TRAIL = "#e0a43a";
+  const HOME_RGB = [120, 112, 178];
+  const FLOOR = [22, 19, 14];
+  const FOOD_COL = "#7ed957";
+  const SPEEDS = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64];
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const pack = (r, g, b) => (255 << 24) | (b << 16) | (g << 8) | r;
+  const fmtN = (n) => (Number.isFinite(n) ? Math.round(n).toLocaleString() : "–");
+
+  const cv = $("cv"), ctx = cv.getContext("2d");
+  const chart = $("chart"), cctx = chart.getContext("2d");
+
+  const S = {
+    preset: null, spec: null, params: null, seed: 1, maze: null, colonies: [], panels: [],
+    running: !reduced, speed: 4, acc: 0, t: 0, history: [], sampleEvery: 40, events: [],
+    shiftRng: null, nextShift: 0, dirtyStats: true,
+  };
+
+  /* ---------- menu ---------- */
+  function buildMenu() {
+    const menu = $("menu"), sel = $("railSelect");
+    for (const [gid, gname, gcol] of GROUPS) {
+      const grp = document.createElement("div"); grp.className = "group"; grp.style.setProperty("--chip", gcol);
+      grp.innerHTML = `<h2>${gname}</h2>`;
+      const og = document.createElement("optgroup"); og.label = gname;
+      for (const p of PRESETS.filter((x) => x.diff === gid)) {
+        const b = document.createElement("button"); b.className = "item"; b.type = "button"; b.dataset.id = p.id;
+        b.style.setProperty("--chip", gcol);
+        const meta = p.vary ? `${p.vary.values.length} colonies · ${MAZE_LABEL[p.maze.type].toLowerCase()}` : `${MAZE_LABEL[p.maze.type]}${p.maze.size ? " · " + p.maze.size : ""}`;
+        b.innerHTML = `<b>${p.name}</b><span>${meta}</span>`;
+        b.addEventListener("click", () => { location.hash = p.id; });
+        grp.appendChild(b);
+        const o = document.createElement("option"); o.value = p.id; o.textContent = p.name; og.appendChild(o);
+      }
+      menu.appendChild(grp); sel.appendChild(og);
+    }
+    sel.addEventListener("change", () => { location.hash = sel.value; });
+    for (const s of SPEEDS) { const o = document.createElement("option"); o.value = s; o.textContent = `${s}×`; $("speedSel").appendChild(o); }
+  }
+
+  /* ---------- controls ---------- */
+  const COLONY_CTL = [
+    { key: "ants", label: "Ants", min: 10, max: 1000, step: 10, fmt: (v) => v },
+    { key: "model", label: "Ant model", options: [["memory", "Memory: retrace own route"], ["scent", "Scent: home and food trails"]] },
+    { key: "rho", label: "Evaporation", log: [0.0001, 0.05], fmt: (v) => `${(v * 100).toFixed(v < 0.001 ? 3 : 2)}%/step · half-life ${halfLife(v).toLocaleString()}` },
+    { key: "Q", label: "Deposit Q", min: 0.2, max: 5, step: 0.1, fmt: (v) => v.toFixed(1), only: "memory" },
+    { key: "alpha", label: "Trail weight α", min: 0.5, max: 5, step: 0.1, fmt: (v) => v.toFixed(1), only: "memory" },
+    { key: "elite", label: "Elitist share", min: 0, max: 1, step: 0.05, fmt: (v) => (v ? `${Math.round(v * 100)}% of colony effort on best route` : "off"), only: "memory" },
+    { key: "bias", label: "Short-route bias k", min: 0, max: 8, step: 0.5, fmt: (v) => (v ? `(best ÷ route)^${v}` : "off: plain Ant System"), only: "memory" },
+    { key: "eps", label: "Random moves", min: 0, max: 0.3, step: 0.01, fmt: (v) => `${Math.round(v * 100)}%` },
+    { key: "maxTrip", label: "Trip limit", min: 1, max: 10, step: 0.5, fmt: (v) => `${v}× open cells` },
+  ];
+  const MAZE_CTL = [
+    { key: "size", label: "Size", options: (spec) => Object.keys(spec.type === "caves" ? CAVES : spec.type === "field" ? FIELD : LATTICE).map((k) => [k, k]) },
+    { key: "width", label: "Corridor width", min: 1, max: 3, step: 1, fmt: (v) => `${v} cell${v > 1 ? "s" : ""}` },
+    { key: "loops", label: "Dead ends opened", min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
+    { key: "rooms", label: "Rooms", min: 0, max: 24, step: 1, fmt: (v) => v },
+    { key: "fill", label: "Rock fill", min: 0.38, max: 0.5, step: 0.01, fmt: (v) => `${Math.round(v * 100)}%` },
+    { key: "density", label: "Obstacles", min: 0.04, max: 0.34, step: 0.02, fmt: (v) => `${Math.round(v * 100)}%` },
+    { key: "rings", label: "Rings", min: 3, max: 14, step: 1, fmt: (v) => v },
+    { key: "gaps", label: "Gaps per ring", min: 1, max: 4, step: 1, fmt: (v) => v },
+    { key: "ratio", label: "Long ÷ short bridge", min: 1, max: 3, step: 0.25, fmt: (v) => `${v.toFixed(2)}×` },
+    { key: "shift", label: "Wall moves every", min: 1000, max: 10000, step: 500, fmt: (v) => `${v.toLocaleString()} steps` },
+    { key: "near", label: "Pile A size", min: 10, max: 400, step: 10, fmt: (v) => `${v} loads`, multi: true },
+    { key: "mid", label: "Pile B size", min: 10, max: 600, step: 10, fmt: (v) => `${v} loads`, multi: true },
+  ];
+
+  function ctlRow(def, value, onInput, locked) {
+    const wrap = document.createElement("div"); wrap.className = "ctl" + (locked ? " locked" : "");
+    const id = "c_" + def.key;
+    const lab = document.createElement("label"); lab.htmlFor = id;
+    const out = document.createElement("output");
+    lab.append(def.label, out); wrap.appendChild(lab);
+    let input;
+    const opts = typeof def.options === "function" ? def.options(S.spec) : def.options;
+    if (opts) {
+      input = document.createElement("select");
+      for (const [v, t] of opts) { const o = document.createElement("option"); o.value = v; o.textContent = t; input.appendChild(o); }
+      input.value = value; out.textContent = "";
+      input.addEventListener("change", () => onInput(input.value));
+    } else {
+      input = document.createElement("input"); input.type = "range";
+      const toPos = (v) => def.log ? Math.round(1000 * Math.log(v / def.log[0]) / Math.log(def.log[1] / def.log[0])) : v;
+      const fromPos = (p) => def.log ? +(def.log[0] * Math.pow(def.log[1] / def.log[0], p / 1000)).toPrecision(2) : +p;
+      if (def.log) { input.min = 0; input.max = 1000; input.step = 1; } else { input.min = def.min; input.max = def.max; input.step = def.step; }
+      input.value = toPos(value); out.textContent = def.fmt(value);
+      input.addEventListener("input", () => { const v = fromPos(input.value); out.textContent = def.fmt(v); onInput(v, true); });
+      input.addEventListener("change", () => onInput(fromPos(input.value), false));
+    }
+    input.id = id; input.disabled = !!locked;
+    if (locked) { out.textContent = "varies by colony"; }
+    wrap.appendChild(input);
+    return wrap;
+  }
+
+  function buildControls() {
+    const cc = $("colonyCtl"); cc.innerHTML = "";
+    const vk = S.preset.vary && S.preset.vary.key;
+    for (const def of COLONY_CTL) {
+      if (def.only && S.params.model !== def.only && vk !== "model") continue;
+      cc.appendChild(ctlRow(def, S.params[def.key], (v, live) => {
+        if (def.key === "ants" && live) return;           // rebuild ants on release only
+        S.params[def.key] = def.options ? v : +v;
+        for (const c of S.colonies) {
+          if (def.key === vk) continue;
+          c.P[def.key] = S.params[def.key];
+          if (def.key === "ants") c.allocAnts();
+        }
+        if (def.key === "model") { for (const c of S.colonies) c.convAt = -1; buildControls(); }
+        S.dirtyStats = true;
+      }, def.key === vk));
+    }
+    if (S.colonies.some((c) => c.clamped)) {
+      const n = document.createElement("small"); n.textContent = `Ant count is capped at ${S.colonies[0].nA} on a maze this large to keep memory in check.`; cc.appendChild(n);
+    }
+    const mc = $("mazeCtl"); mc.innerHTML = "";
+    for (const def of MAZE_CTL) {
+      const src = def.multi ? S.spec.multi : S.spec;
+      if (!src || !(def.key in src)) continue;
+      mc.appendChild(ctlRow(def, src[def.key], (v, live) => {
+        if (live) return;
+        src[def.key] = def.options ? v : +v;
+        start(false);
+      }));
+    }
+    $("seedOut").textContent = S.seed;
+  }
+
+  /* ---------- lifecycle ---------- */
+  function loadPreset(id) {
+    const p = PRESETS.find((x) => x.id === id) || PRESETS[0];
+    S.preset = p;
+    S.spec = JSON.parse(JSON.stringify(p.maze));
+    S.params = { ...p.colony };
+    S.seed = p.seed;
+    S.speed = p.speed;
+    $("speedSel").value = S.speed;
+    document.querySelectorAll(".item").forEach((b) => b.setAttribute("aria-current", b.dataset.id === p.id ? "true" : "false"));
+    $("railSelect").value = p.id;
+    const g = GROUPS.find((x) => x[0] === p.diff);
+    $("simName").textContent = p.name; $("simBlurb").textContent = p.blurb;
+    $("simChip").textContent = g[1].replace(/s$/, ""); $("simChip").style.setProperty("--chip", g[2]);
+    start(false);
+  }
+
+  function start(newSeed) {
+    if (newSeed) S.seed = (Math.random() * 1e6) | 0;
+    let maze;
+    try { maze = buildMaze(S.spec, S.seed); }
+    catch (e) { S.seed++; maze = buildMaze(S.spec, S.seed); }
+    S.maze = maze; S.t = 0; S.acc = 0; S.history = []; S.sampleEvery = 40; S.events = [];
+    S.shiftRng = mulberry32(S.seed ^ 0x5bd1e995); S.nextShift = S.spec.shift || 0;
+    const vary = S.preset.vary;
+    const variants = vary ? vary.values : [null];
+    S.colonies = variants.map((v, i) => {
+      const P = { ...S.params }; if (vary) P[vary.key] = v;
+      const col = vary ? SERIES[i] : SINGLE_TRAIL;
+      const c = new Colony(maze, P, S.seed * 31 + i * 7919 + 1, col, vary ? VARY_FMT[vary.key](v) : "Colony");
+      c.seriesColor = vary ? SERIES[i] : SERIES[0];
+      c.onEvent = (col_, msg) => logEvent(msg, vary ? col_ : null);
+      c.img = null;
+      return c;
+    });
+    buildControls(); buildBase(); layout(); renderFacts(); renderLegends();
+    logEvent(`${MAZE_LABEL[S.spec.type]}: ${maze.W} × ${maze.H} cells, ${maze.openCount.toLocaleString()} open, shortest route ${optText()}`);
+    S.dirtyStats = true;
+  }
+  function optText() {
+    const opts = S.maze.foods.map((f) => f.opt).filter((x) => x >= 0);
+    return S.maze.foods.length > 1 ? opts.join(" / ") : String(opts[0]);
+  }
+
+  function logEvent(msg, colony) {
+    S.events.unshift({ t: S.t, msg: colony && S.colonies.length > 1 ? `${colony.label}: ${msg}` : msg, color: colony ? colony.color : null });
+    if (S.events.length > 40) S.events.pop();
+    S.dirtyEvents = true;
+  }
+
+  /* ---------- rendering: per-colony offscreen pixel maps ---------- */
+  function buildBase() {
+    const m = S.maze, N = m.N, base = new Uint32Array(N), rng = mulberry32(S.seed + 99);
+    for (let i = 0; i < N; i++) {
+      if (m.g[i]) base[i] = pack(FLOOR[0], FLOOR[1], FLOOR[2]);
+      else { const n = (rng() * 14) | 0, edge = isEdge(m, i) ? 10 : 0; base[i] = pack(54 + n + edge, 45 + n + edge, 34 + n + (edge >> 1)); }
+    }
+    S.base = base;
+    for (const c of S.colonies) {
+      const oc = document.createElement("canvas"); oc.width = m.W; oc.height = m.H;
+      const octx = oc.getContext("2d"); const img = octx.createImageData(m.W, m.H);
+      c.oc = oc; c.octx = octx; c.img = img; c.px = new Uint32Array(img.data.buffer); c.trgb = hexRgb(c.color);
+    }
+  }
+  function isEdge(m, i) {
+    const W = m.W; return (i % W > 0 && m.g[i - 1]) || (i % W < W - 1 && m.g[i + 1]) || (i >= W && m.g[i - W]) || (i < m.N - W && m.g[i + W]);
+  }
+  function paintColony(c) {
+    const m = S.maze, N = m.N, px = c.px, base = S.base, g = m.g;
+    const scent = c.P.model === "scent", T = scent ? c.food : c.tau, H = c.home, showHome = scent && $("homeShow").checked;
+    let mx = 1e-9; for (let i = 0; i < N; i++) if (T[i] > mx) mx = T[i];
+    let mh = 1e-9; if (showHome) for (let i = 0; i < N; i++) if (H[i] > mh) mh = H[i];
+    const [tr, tg, tb] = c.trgb, [hr, hg, hb] = HOME_RGB, [fr, fg, fb] = FLOOR;
+    const gam = scent ? 0.35 : 0.5;
+    for (let i = 0; i < N; i++) {
+      if (!g[i]) { px[i] = base[i]; continue; }
+      let a = T[i] / mx; a = a > 0.002 ? Math.pow(a, gam) : 0;
+      let h = 0; if (showHome) { h = H[i] / mh; h = h > 0.002 ? Math.pow(h, 0.35) * 0.45 : 0; }
+      if (a === 0 && h === 0) { px[i] = base[i]; continue; }
+      let r = fr + (hr - fr) * h, gg = fg + (hg - fg) * h, b = fb + (hb - fb) * h;
+      r += (tr - r) * a; gg += (tg - gg) * a; b += (tb - b) * a;
+      px[i] = pack(r | 0, gg | 0, b | 0);
+    }
+    c.octx.putImageData(c.img, 0, 0);
+  }
+
+  let dpr = 1, cssW = 0, cssH = 0;
+  const LABEL_H = 22;
+  function layout() {
+    const stage = $("stage"), m = S.maze; if (!m) return;
+    const n = S.colonies.length;
+    const narrow = innerWidth <= 1100;
+    const w = stage.clientWidth;
+    let best = null;
+    const labH = n > 1 ? LABEL_H : 0, pad = 8;
+    if (narrow) {
+      const cols = n === 1 ? 1 : n === 2 ? (w > 640 ? 2 : 1) : (w > 900 ? 4 : 2);
+      const rows = Math.ceil(n / cols);
+      const scale = (w - pad * (cols + 1)) / cols / m.W;
+      const h = Math.min(innerHeight * 0.85, rows * (m.H * scale + labH) + pad * (rows + 1));
+      stage.style.height = Math.round(h) + "px";
+    } else stage.style.height = "";
+    const h = stage.clientHeight;
+    for (let cols = 1; cols <= n; cols++) {
+      const rows = Math.ceil(n / cols);
+      const scale = Math.min((w - pad * (cols + 1)) / cols / m.W, (h - pad * (rows + 1) - rows * labH) / rows / m.H);
+      if (!best || scale > best.scale) best = { cols, rows, scale };
+    }
+    const { cols, rows, scale } = best;
+    const pw = m.W * scale, ph = m.H * scale;
+    const totW = cols * pw + (cols - 1) * pad, totH = rows * (ph + labH) + (rows - 1) * pad;
+    const x0 = (w - totW) / 2, y0 = (h - totH) / 2;
+    S.panels = S.colonies.map((c, i) => {
+      const cx = i % cols, cy = (i / cols) | 0;
+      return { x: x0 + cx * (pw + pad), y: y0 + cy * (ph + labH + pad) + labH, w: pw, h: ph, s: scale, labY: y0 + cy * (ph + labH + pad) };
+    });
+    dpr = Math.min(2, devicePixelRatio || 1); cssW = w; cssH = h;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  }
+
+  function render(frac) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    ctx.imageSmoothingEnabled = false;
+    const m = S.maze, W = m.W;
+    const showOpt = $("optShow").checked, showRoute = $("routeShow").checked, showAnts = $("antShow").checked;
+    S.colonies.forEach((c, i) => {
+      const P = S.panels[i]; if (!P) return;
+      paintColony(c);
+      ctx.drawImage(c.oc, P.x, P.y, P.w, P.h);
+      const s = P.s, cx = (cell) => P.x + ((cell % W) + 0.5) * s, cy = (cell) => P.y + (((cell / W) | 0) + 0.5) * s;
+      // shortest path
+      if (showOpt) {
+        let target = -1, bd = Infinity;
+        m.foods.forEach((f, k) => { if (c.left[k] > 0 && f.opt >= 0 && f.opt < bd) { bd = f.opt; target = f.cell; } });
+        if (target >= 0) {
+          const pts = m.pathTo(target);
+          ctx.save(); ctx.setLineDash([Math.max(2, s), Math.max(3, s * 1.5)]);
+          ctx.strokeStyle = "rgba(236,228,214,0.55)"; ctx.lineWidth = Math.max(1, Math.min(2, s * 0.3));
+          polyline(pts, cx, cy); ctx.restore();
+        }
+      }
+      // colony route
+      if (showRoute && c.route) {
+        ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
+        ctx.strokeStyle = "rgba(13,11,8,0.85)"; ctx.lineWidth = Math.max(3, s * 0.55) + 2; polyline(c.route.pts, cx, cy);
+        ctx.strokeStyle = c.onOpt ? FOOD_COL : "#f4e6c8"; ctx.lineWidth = Math.max(1.5, s * 0.4); polyline(c.route.pts, cx, cy);
+        ctx.restore();
+      }
+      // ants
+      if (showAnts) {
+        const sz = Math.max(1.6, Math.min(4, s * 0.55)), half = sz / 2, nA = c.nA;
+        const lerp = S.speed <= 1 ? frac : 1;
+        for (let pass = 0; pass < 2; pass++) {
+          ctx.fillStyle = pass ? FOOD_COL : "rgba(240,230,212,0.85)";
+          for (let a = 0; a < nA; a++) {
+            const st = c.state[a]; if (st === 2 || (st === 1) !== !!pass) continue;
+            const p0 = c.from[a], p1 = c.pos[a];
+            const x = cx(p0) + (cx(p1) - cx(p0)) * lerp, y = cy(p0) + (cy(p1) - cy(p0)) * lerp;
+            ctx.fillRect(x - half, y - half, sz, sz);
+          }
+        }
+      }
+      // nest and food
+      const r = Math.max(4, s * 1.2);
+      ctx.lineWidth = 2;
+      ctx.fillStyle = "#3a2a18"; ctx.strokeStyle = "#e0a43a";
+      ctx.beginPath(); ctx.arc(cx(m.nest), cy(m.nest), r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      m.foods.forEach((f, k) => {
+        const live = c.left[k] > 0;
+        ctx.fillStyle = live ? FOOD_COL : "rgba(126,217,87,0.15)"; ctx.strokeStyle = "#0d0b08";
+        ctx.beginPath(); ctx.arc(cx(f.cell), cy(f.cell), r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (m.foods.length > 1) {
+          ctx.font = "600 11px 'JetBrains Mono', monospace"; ctx.fillStyle = "#ece4d6"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+          const txt = `${f.name.slice(-1)} ${Number.isFinite(c.left[k]) ? c.left[k] : "∞"}`;
+          ctx.fillStyle = "rgba(13,11,8,0.75)"; const tw = ctx.measureText(txt).width;
+          ctx.fillRect(cx(f.cell) + r + 2, cy(f.cell) - 8, tw + 8, 16);
+          ctx.fillStyle = "#ece4d6"; ctx.fillText(txt, cx(f.cell) + r + 6, cy(f.cell));
+        }
+      });
+      // panel label
+      if (S.colonies.length > 1) {
+        ctx.font = "600 12px Inter, sans-serif"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+        ctx.fillStyle = c.color; ctx.fillRect(P.x, P.labY + 6, 10, 10);
+        ctx.fillStyle = "#ece4d6"; ctx.fillText(c.label, P.x + 16, P.labY + 11);
+        ctx.textAlign = "right"; ctx.fillStyle = c.onOpt ? FOOD_COL : "#a3967f";
+        ctx.font = "500 11px 'JetBrains Mono', monospace";
+        ctx.fillText(c.route ? `route ${c.route.len}${c.onOpt ? " ✓" : ""}` : "searching", P.x + P.w, P.labY + 11);
+      }
+    });
+  }
+  function polyline(pts, cx, cy) {
+    if (pts.length < 2) return;
+    ctx.beginPath(); ctx.moveTo(cx(pts[0]), cy(pts[0]));
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(cx(pts[i]), cy(pts[i]));
+    ctx.stroke();
+  }
+
+  /* ---------- stats, legends, chart ---------- */
+  function renderFacts() {
+    const m = S.maze, single = S.colonies.length === 1;
+    $("facts").innerHTML = [
+      `<span>${MAZE_LABEL[S.spec.type]}</span>`,
+      `<span><b>${m.W}×${m.H}</b> grid</span>`,
+      `<span><b>${m.openCount.toLocaleString()}</b> open cells</span>`,
+      `<span>shortest <b>${optText()}</b></span>`,
+      single ? `<span><b>${S.colonies[0].nA}</b> ants</span>` : `<span><b>${S.colonies.length}</b> colonies, same maze</span>`,
+    ].join("");
+  }
+  function renderLegends() {
+    const multi = S.colonies.length > 1, scent = S.colonies.some((c) => c.P.model === "scent");
+    const items = [
+      `<span><i style="background:#e0a43a;border:2px solid #3a2a18"></i>Nest</span>`,
+      `<span><i style="background:${FOOD_COL}"></i>Food · ants carrying food</span>`,
+      `<span><i style="background:rgba(240,230,212,.85)"></i>Searching ants</span>`,
+      multi ? `<span><i style="background:${SERIES[0]}"></i>Trail colour matches colony</span>` : `<span><i style="background:${SINGLE_TRAIL}"></i>${scent ? "Food scent" : "Pheromone trail"}</span>`,
+      scent ? `<span><i style="background:rgb(${HOME_RGB})"></i>Home scent</span>` : "",
+      `<span><i style="background:#f4e6c8"></i>Colony route (green once shortest)</span>`,
+      `<span><i style="background:transparent;border:1px dashed #ece4d6"></i>Shortest possible</span>`,
+    ];
+    $("mapLegend").innerHTML = items.join("");
+    const series = chartSeries();
+    $("chartLegend").innerHTML = series.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join("") +
+      `<span><i class="dash"></i>Shortest possible</span>`;
+  }
+  function chartSeries() {
+    if (S.colonies.length > 1) return S.colonies.map((c, i) => ({ name: c.label, color: c.seriesColor, key: (h) => h.route[i] }));
+    return [
+      { name: "Colony route", color: SERIES[0], key: (h) => h.route[0] },
+      { name: "Best single trip", color: SERIES[1], key: (h) => h.best[0] },
+    ];
+  }
+  function sample() {
+    S.history.push({
+      t: S.t,
+      route: S.colonies.map((c) => (c.route ? c.route.len : null)),
+      best: S.colonies.map((c) => (Number.isFinite(c.best) ? c.best : null)),
+      opt: S.colonies[0].liveOpt(),
+    });
+    if (S.history.length > 360) { S.history = S.history.filter((_, i) => i % 2 === 0); S.sampleEvery *= 2; }
+  }
+
+  let hoverX = null;
+  function drawChart() {
+    const r = chart.getBoundingClientRect(); const w = r.width, h = r.height; if (!w) return;
+    const d = Math.min(2, devicePixelRatio || 1);
+    if (chart.width !== Math.round(w * d)) { chart.width = Math.round(w * d); chart.height = Math.round(h * d); }
+    cctx.setTransform(d, 0, 0, d, 0, 0); cctx.clearRect(0, 0, w, h);
+    const H = S.history, series = chartSeries();
+    const L = 36, R = 8, T = 8, B = 20, pw = w - L - R, ph = h - T - B;
+    let ymax = 0, ymin = Infinity;
+    for (const p of H) { for (const s of series) { const v = s.key(p); if (v != null) { ymax = Math.max(ymax, v); ymin = Math.min(ymin, v); } } if (Number.isFinite(p.opt)) { ymax = Math.max(ymax, p.opt); ymin = Math.min(ymin, p.opt); } }
+    cctx.font = "10.5px 'JetBrains Mono', monospace"; cctx.fillStyle = "#73695a";
+    if (!H.length || ymax === 0) {
+      cctx.textAlign = "center"; cctx.textBaseline = "middle"; cctx.fillText("Waiting for the first ant to reach food", L + pw / 2, T + ph / 2);
+      return;
+    }
+    const tmax = Math.max(H[H.length - 1].t, 1);
+    const lo = Math.max(0, Math.floor(ymin * 0.9)), hi = Math.ceil(ymax * 1.05) || 1;
+    const X = (t) => L + (t / tmax) * pw, Y = (v) => T + ph - ((v - lo) / Math.max(1, hi - lo)) * ph;
+    cctx.strokeStyle = "#2a241c"; cctx.lineWidth = 1; cctx.textAlign = "right"; cctx.textBaseline = "middle";
+    for (let k = 0; k <= 3; k++) {
+      const v = lo + ((hi - lo) * k) / 3, y = Y(v);
+      cctx.beginPath(); cctx.moveTo(L, Math.round(y) + 0.5); cctx.lineTo(L + pw, Math.round(y) + 0.5); cctx.stroke();
+      cctx.fillText(Math.round(v), L - 5, y);
+    }
+    cctx.textAlign = "left"; cctx.textBaseline = "alphabetic"; cctx.fillText("0", L, h - 5);
+    cctx.textAlign = "right"; cctx.fillText(`${fmtN(tmax)} steps`, L + pw, h - 5);
+    // optimum (dashed, stepped)
+    cctx.save(); cctx.setLineDash([3, 3]); cctx.strokeStyle = "#a3967f"; cctx.lineWidth = 1.5; cctx.beginPath();
+    let started = false;
+    for (const p of H) { if (!Number.isFinite(p.opt)) continue; const x = X(p.t), y = Y(p.opt); if (!started) { cctx.moveTo(x, y); started = true; } else cctx.lineTo(x, y); }
+    cctx.stroke(); cctx.restore();
+    for (const s of series) {
+      cctx.strokeStyle = s.color; cctx.lineWidth = 2; cctx.lineJoin = "round"; cctx.beginPath();
+      let pen = false, last = null;
+      for (const p of H) { const v = s.key(p); if (v == null) { pen = false; continue; } const x = X(p.t), y = Y(v); if (!pen) { cctx.moveTo(x, y); pen = true; } else cctx.lineTo(x, y); last = [x, y]; }
+      cctx.stroke();
+      if (last) { cctx.fillStyle = s.color; cctx.beginPath(); cctx.arc(last[0], last[1], 3, 0, Math.PI * 2); cctx.fill(); cctx.strokeStyle = "#1b1813"; cctx.lineWidth = 2; cctx.stroke(); }
+    }
+    // hover
+    const tip = $("tip");
+    if (hoverX != null && hoverX >= L && hoverX <= L + pw) {
+      const tt = ((hoverX - L) / pw) * tmax; let idx = 0, bd = Infinity;
+      H.forEach((p, i) => { const dd = Math.abs(p.t - tt); if (dd < bd) { bd = dd; idx = i; } });
+      const p = H[idx], x = X(p.t);
+      cctx.strokeStyle = "#73695a"; cctx.lineWidth = 1; cctx.beginPath(); cctx.moveTo(Math.round(x) + 0.5, T); cctx.lineTo(Math.round(x) + 0.5, T + ph); cctx.stroke();
+      for (const s of series) { const v = s.key(p); if (v == null) continue; cctx.fillStyle = s.color; cctx.beginPath(); cctx.arc(x, Y(v), 3.5, 0, Math.PI * 2); cctx.fill(); }
+      tip.innerHTML = `step ${fmtN(p.t)}<br>` + series.map((s) => `<span style="color:${s.color}">■</span> ${s.name}: ${s.key(p) ?? "–"}`).join("<br>") + `<br>shortest: ${fmtN(p.opt)}`;
+      tip.hidden = false;
+      const tw = tip.offsetWidth; tip.style.left = Math.min(w - tw, Math.max(0, x + 10 - (x > w / 2 ? tw + 20 : 0))) + "px"; tip.style.top = "4px";
+    } else tip.hidden = true;
+  }
+  $("chartWrap").addEventListener("pointermove", (e) => { hoverX = e.clientX - chart.getBoundingClientRect().left; drawChart(); });
+  $("chartWrap").addEventListener("pointerleave", () => { hoverX = null; drawChart(); });
+
+  function renderStats() {
+    const multi = S.colonies.length > 1;
+    $("clock").textContent = `step ${S.t.toLocaleString()}`;
+    const anyOpt = S.colonies.filter((c) => c.onOpt).length;
+    const anyRoute = S.colonies.some((c) => c.route);
+    const anyFound = S.colonies.some((c) => c.firstAt >= 0);
+    const st = $("status");
+    if (multi) {
+      st.textContent = anyOpt ? `${anyOpt} of ${S.colonies.length} colonies on the shortest path` : anyRoute ? "Trails forming, none optimal yet" : anyFound ? "Food found, trails still faint" : "Scouting the maze";
+    } else {
+      const c = S.colonies[0];
+      st.textContent = c.onOpt ? "Converged: the trail is within 2% of the shortest path" : c.route ? `Trail found, ${c.route.len - c.m.dist[c.route.end]} cells longer than shortest` : c.firstAt >= 0 ? "Food found, trail still too faint to follow" : "Scouting the maze";
+    }
+    st.className = "status" + (anyOpt ? " good" : "");
+    $("colonies").innerHTML = S.colonies.map((c) => {
+      const opt = c.liveOpt();
+      const eff = c.route ? Math.round((100 * c.m.dist[c.route.end]) / Math.max(1, c.route.len)) : null;
+      return `<div class="colony"><span class="sw" style="background:${c.color}"></span><span class="nm">${multi ? c.label : `${c.nA} ants · ${c.P.model === "scent" ? "scent" : "memory"} model`}</span>
+        <dl>
+          <div><dt>Route</dt><dd class="${c.onOpt ? "ok" : ""}">${c.route ? c.route.len : "–"}</dd></div>
+          <div><dt>Shortest</dt><dd>${fmtN(opt)}</dd></div>
+          <div><dt>Efficiency</dt><dd class="${c.onOpt ? "ok" : ""}">${eff == null ? "–" : eff + "%"}</dd></div>
+          <div><dt>Best trip</dt><dd>${fmtN(c.best)}</dd></div>
+          <div><dt>Delivered</dt><dd>${fmtN(c.delivered)}</dd></div>
+          <div><dt>Lost</dt><dd>${fmtN(c.lost)}</dd></div>
+          <div><dt>First find</dt><dd>${c.firstAt < 0 ? "–" : fmtN(c.firstAt)}</dd></div>
+          <div><dt>Converged</dt><dd class="${c.convAt >= 0 ? "ok" : ""}">${c.convAt < 0 ? "–" : fmtN(c.convAt)}</dd></div>
+        </dl></div>`;
+    }).join("");
+    if (S.dirtyEvents) {
+      $("events").innerHTML = S.events.map((e) => `<li><time>${fmtN(e.t)}</time><span>${e.color ? `<span style="color:${e.color}">■</span> ` : ""}${escapeHtml(e.msg)}</span></li>`).join("");
+      S.dirtyEvents = false;
+    }
+    drawChart();
+  }
+  const escapeHtml = (s) => s.replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]));
+
+  /* ---------- simulation loop ---------- */
+  function tickWorld() {
+    for (const c of S.colonies) c.tick();
+    S.t++;
+    if (S.t % 10 === 0) for (const c of S.colonies) c.updateRoute();
+    if (S.t % S.sampleEvery === 0) sample();
+    if (S.spec.shift && S.t >= S.nextShift) {
+      S.nextShift = S.t + S.spec.shift;
+      const res = shiftWall(S.maze, S.colonies[0].route, S.shiftRng);
+      if (res) {
+        for (const c of S.colonies) c.wallClosed(res.closed);
+        buildBase();
+        logEvent(`A wall dropped onto the trail and ${res.opened} opened elsewhere. Shortest is now ${optText()}`);
+        renderFacts();
+      }
+    }
+  }
+
+  let last = performance.now(), fpsAcc = 0, fpsN = 0, simMs = 0, statT = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const t0 = performance.now();
+    if (S.running && S.maze) {
+      S.acc += S.speed * 60 * dt;
+      let n = Math.floor(S.acc); S.acc -= n;
+      const budget = t0 + 28;
+      while (n-- > 0) { tickWorld(); if (performance.now() > budget) { S.acc = 0; break; } }
+    }
+    const t1 = performance.now();
+    if (S.maze) render(S.acc);
+    simMs = simMs * 0.9 + (t1 - t0) * 0.1;
+    fpsAcc += dt; fpsN++;
+    statT += dt;
+    if (statT > 0.25) {
+      statT = 0; renderStats();
+      $("perf").textContent = `${Math.round(fpsN / fpsAcc)} fps · ${simMs.toFixed(1)} ms simulation per frame`;
+      fpsAcc = 0; fpsN = 0;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- wiring ---------- */
+  buildMenu();
+  const setPlay = () => { $("playBtn").textContent = S.running ? "Pause" : "Play"; };
+  $("playBtn").addEventListener("click", () => { S.running = !S.running; setPlay(); });
+  $("restartBtn").addEventListener("click", () => start(false));
+  $("newMazeBtn").addEventListener("click", () => start(true));
+  $("speedSel").addEventListener("change", (e) => { S.speed = +e.target.value; });
+  ["optShow", "routeShow", "antShow", "homeShow"].forEach((id) => $(id).addEventListener("change", () => render(S.acc)));
+  addEventListener("resize", () => { layout(); render(S.acc); });
+  addEventListener("hashchange", () => loadPreset(location.hash.slice(1)));
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, select, textarea")) return;
+    if (e.code === "Space") { e.preventDefault(); S.running = !S.running; setPlay(); }
+  });
+  loadPreset(location.hash.slice(1) || "double-bridge");
+  setPlay();
+  if (reduced) logEvent("Paused because your system asks for reduced motion. Press Play to start.");
+  requestAnimationFrame(frame);
+})();
+</script>
